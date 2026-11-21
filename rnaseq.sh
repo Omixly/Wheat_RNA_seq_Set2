@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+SHEET="" GENOME="" ANNOT="" OUT="" REF_LEVEL="" DECOY=0
+THREADS=$(nproc)
+MODE=salmon
+DESIGN="~ condition"
+STRAND=auto
+ENV_PREFIX=$HERE/env
+
+usage() {
+    echo "usage: $0 -s samplesheet.csv -g genome.fa[.gz] -a annotation.gtf|gff3 -o outdir [-m salmon|hisat2|both] [-t threads] [-r ref_condition] [-f '~ condition'] [-S auto|0|1|2] [-d] [-e env]" >&2
+    exit 1
+}
+
+while getopts "s:g:a:o:m:t:r:f:S:de:h" opt; do
+    case $opt in
+        s) SHEET=$(realpath "$OPTARG") ;;
+        g) GENOME=$(realpath "$OPTARG") ;;
+        a) ANNOT=$(realpath "$OPTARG") ;;
+        o) OUT=$OPTARG ;;
+        m) MODE=$OPTARG ;;
+        t) THREADS=$OPTARG ;;
+        r) REF_LEVEL=$OPTARG ;;
+        f) DESIGN=$OPTARG ;;
+        S) STRAND=$OPTARG ;;
+        d) DECOY=1 ;;
+        e) ENV_PREFIX=$OPTARG ;;
+        *) usage ;;
+    esac
+done
+[[ -n $SHEET && -n $GENOME && -n $ANNOT && -n $OUT ]] || usage
+[[ $MODE =~ ^(salmon|hisat2|both)$ ]] || usage
+
+export PATH=$ENV_PREFIX/bin:$PATH
+mkdir -p "$OUT"
+OUT=$(realpath "$OUT")
+REF=$OUT/reference
+DONE=$OUT/.done
+LOG=$OUT/logs
+mkdir -p "$REF" "$DONE" "$LOG" "$OUT/pipeline_info"
+
+log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG/pipeline.log"; }
+done_or() { [[ -e $DONE/$1 ]]; }
+mark() { touch "$DONE/$1"; }
+
+# samplesheet: sample,condition,fastq_1,fastq_2 (+ any extra factor columns); several runs per sample separated by ;
+col() { head -1 "$SHEET" | tr -d '\r' | tr ',' '\n' | grep -nx "$1" | cut -d: -f1; }
+C_S=$(col sample) C_C=$(col condition) C_1=$(col fastq_1) C_2=$(col fastq_2 || true)
+[[ -n $C_S && -n $C_C && -n $C_1 ]] || { echo "samplesheet needs columns sample,condition,fastq_1[,fastq_2]" >&2; exit 1; }
+
+mapfile -t SAMPLES < <(tail -n +2 "$SHEET" | tr -d '\r' | awk -F, -v c="$C_S" 'NF{print $c}')
+dups=$(printf '%s\n' "${SAMPLES[@]}" | sort | uniq -d)
+[[ -z $dups ]] || { echo "duplicate sample names: $dups" >&2; exit 1; }
+field() { tail -n +2 "$SHEET" | tr -d '\r' | awk -F, -v s="$1" -v cs="$C_S" -v c="$2" '$cs==s{print (c?$c:"")}'; }
+
+PAIRED=1
+for s in "${SAMPLES[@]}"; do
+    r1=$(field "$s" "$C_1"); r2=$(field "$s" "${C_2:-0}")
+    [[ -z $r2 ]] && PAIRED=0
+    for f in ${r1//;/ } ${r2//;/ }; do [[ -s $f ]] || { echo "missing file for $s: $f" >&2; exit 1; }; done
+done
+[[ $(tail -n +2 "$SHEET" | awk -F, -v c="$C_C" 'NF{print $c}' | sort -u | wc -l) -ge 2 ]] || { echo "need at least 2 conditions" >&2; exit 1; }
+single=$(tail -n +2 "$SHEET" | tr -d '\r' | awk -F, -v c="$C_C" 'NF{print $c}' | sort | uniq -c | awk '$1<2{print $2}')
+[[ -z $single ]] || { echo "each condition needs at least 2 replicates, these have 1: $single" >&2; exit 1; }
+
+{
+    echo "date: $(date)"
+    echo "command: $0 $*"
+    echo "mode: $MODE  paired: $PAIRED  threads: $THREADS  design: $DESIGN"
+    for t in fastp salmon hisat2 samtools featureCounts gffread multiqc; do
+        printf '%s: ' "$t"; ($t --version 2>&1 || $t -v 2>&1 || true) | grep -m1 -Eo '[0-9]+\.[0-9]+(\.[0-9]+)?' || echo NA
+    done
+    printf 'R: '; Rscript -e 'cat(R.version.string, "DESeq2", as.character(packageVersion("DESeq2")), "\n")'
+} > "$OUT/pipeline_info/versions.txt" 2>&1
+cp "$SHEET" "$OUT/pipeline_info/samplesheet.csv"
+log "samples: ${#SAMPLES[@]}, paired: $PAIRED, mode: $MODE"
+
+# reference
+if ! done_or reference; then
+    log "preparing reference"
+    if [[ $GENOME == *.gz ]]; then pigz -dc -p "$THREADS" "$GENOME" > "$REF/genome.fa"; else ln -sf "$GENOME" "$REF/genome.fa"; fi
+    if [[ $ANNOT == *.gz ]]; then pigz -dc "$ANNOT" > "$REF/annotation.in"; else ln -sf "$ANNOT" "$REF/annotation.in"; fi
+    gffread "$REF/annotation.in" -T -o "$REF/annotation.gtf" 2> "$LOG/gffread.log"
+    gffread "$REF/annotation.gtf" -g "$REF/genome.fa" -w "$REF/transcripts.fa" 2>> "$LOG/gffread.log"
+    awk -F'\t' '$3=="transcript"{t=$9; g=$9; sub(/.*transcript_id "/,"",t); sub(/".*/,"",t)
+        if (g ~ /gene_id "/) {sub(/.*gene_id "/,"",g); sub(/".*/,"",g)} else g=t; print t"\t"g}' \
+        "$REF/annotation.gtf" | sort -u > "$REF/tx2gene.tsv"
+    [[ -s $REF/tx2gene.tsv && -s $REF/transcripts.fa ]] || { log "reference preparation failed, see $LOG/gffread.log"; exit 1; }
+    log "transcripts: $(grep -c '>' "$REF/transcripts.fa"), genes: $(cut -f2 "$REF/tx2gene.tsv" | sort -u | wc -l)"
+    mark reference
+fi
+
+# trimming
+mkdir -p "$OUT/fastp" "$OUT/work"
+FASTP_T=$(( THREADS > 16 ? 16 : THREADS ))
+for s in "${SAMPLES[@]}"; do
+    done_or "fastp_$s" && continue
+    log "fastp $s"
+    r1=$(field "$s" "$C_1"); r2=$(field "$s" "${C_2:-0}")
+    if [[ $r1 == *";"* ]]; then cat ${r1//;/ } > "$OUT/work/${s}_in_R1.fastq.gz"; r1=$OUT/work/${s}_in_R1.fastq.gz; fi
+    if [[ $r2 == *";"* ]]; then cat ${r2//;/ } > "$OUT/work/${s}_in_R2.fastq.gz"; r2=$OUT/work/${s}_in_R2.fastq.gz; fi
+    if (( PAIRED )); then
+        fastp -i "$r1" -I "$r2" -o "$OUT/fastp/${s}_R1.fastq.gz" -O "$OUT/fastp/${s}_R2.fastq.gz" \
+            --detect_adapter_for_pe -w "$FASTP_T" -j "$OUT/fastp/$s.fastp.json" -h "$OUT/fastp/$s.fastp.html" 2> "$LOG/fastp_$s.log"
+    else
+        fastp -i "$r1" -o "$OUT/fastp/${s}_R1.fastq.gz" \
+            -w "$FASTP_T" -j "$OUT/fastp/$s.fastp.json" -h "$OUT/fastp/$s.fastp.html" 2> "$LOG/fastp_$s.log"
+    fi
+    rm -f "$OUT/work/${s}_in_R"*.fastq.gz
+    mark "fastp_$s"
+done
+
+reads() {
+    if (( PAIRED )); then echo "$2 $OUT/fastp/${1}_R1.fastq.gz $3 $OUT/fastp/${1}_R2.fastq.gz"
+    else echo "$4 $OUT/fastp/${1}_R1.fastq.gz"; fi
+}
+
+# salmon
+if [[ $MODE != hisat2 ]]; then
+    if ! done_or salmon_index; then
+        log "salmon index (decoys: $DECOY)"
+        if (( DECOY )); then
+            grep '^>' "$REF/genome.fa" | cut -d' ' -f1 | sed 's/^>//' > "$REF/decoys.txt"
+            cat "$REF/transcripts.fa" "$REF/genome.fa" > "$REF/gentrome.fa"
+            salmon index -t "$REF/gentrome.fa" -d "$REF/decoys.txt" -i "$REF/salmon_index" -p "$THREADS" > "$LOG/salmon_index.log" 2>&1
+            rm -f "$REF/gentrome.fa"
+        else
+            salmon index -t "$REF/transcripts.fa" -i "$REF/salmon_index" -p "$THREADS" > "$LOG/salmon_index.log" 2>&1
+        fi
+        mark salmon_index
+    fi
+    mkdir -p "$OUT/salmon"
+    for s in "${SAMPLES[@]}"; do
+        done_or "salmon_$s" && continue
+        log "salmon quant $s"
+        extra=(--seqBias); (( PAIRED )) && extra+=(--gcBias)
+        salmon quant -i "$REF/salmon_index" -l A $(reads "$s" -1 -2 -r) -p "$THREADS" \
+            --validateMappings "${extra[@]}" -o "$OUT/salmon/$s" > "$LOG/salmon_$s.log" 2>&1
+        mark "salmon_$s"
+    done
+fi
+
+# hisat2 + featureCounts
+if [[ $MODE != salmon ]]; then
+    if ! done_or hisat2_index; then
+        log "hisat2 index"
+        mkdir -p "$REF/hisat2"
+        hisat2-build -p "$THREADS" "$REF/genome.fa" "$REF/hisat2/genome" > "$LOG/hisat2_index.log" 2>&1
+        mark hisat2_index
+    fi
+    mkdir -p "$OUT/hisat2"
+    for s in "${SAMPLES[@]}"; do
+        done_or "hisat2_$s" && continue
+        log "hisat2 $s"
+        hisat2 -p "$THREADS" -x "$REF/hisat2/genome" $(reads "$s" -1 -2 -U) \
+            --new-summary --summary-file "$OUT/hisat2/$s.hisat2.summary.txt" 2> "$LOG/hisat2_$s.log" \
+            | samtools sort -@ 4 -m 2G -T "$OUT/work/$s" -o "$OUT/hisat2/$s.bam" - 2>> "$LOG/hisat2_$s.log"
+        # CSI: wheat chromosomes are longer than the BAI limit
+        samtools index -c "$OUT/hisat2/$s.bam"
+        samtools flagstat -@ 4 "$OUT/hisat2/$s.bam" > "$OUT/hisat2/$s.flagstat.txt"
+        mark "hisat2_$s"
+    done
+
+    if ! done_or featurecounts; then
+        if [[ $STRAND == auto ]]; then
+            STRAND=0
+            lf=$OUT/salmon/${SAMPLES[0]}/lib_format_counts.json
+            if [[ -s $lf ]]; then
+                fmt=$(grep -m1 '"expected_format"' "$lf" | cut -d'"' -f4)
+                case $fmt in *SF) STRAND=1 ;; *SR) STRAND=2 ;; esac
+                log "library type from salmon: $fmt -> featureCounts -s $STRAND"
+            else
+                log "no salmon run to infer strandedness, using unstranded (-s 0); set -S if known"
+            fi
+        fi
+        log "featureCounts"
+        fc_pe=(); (( PAIRED )) && fc_pe=(-p --countReadPairs)
+        bams=(); for s in "${SAMPLES[@]}"; do bams+=("$OUT/hisat2/$s.bam"); done
+        featureCounts -T "$THREADS" "${fc_pe[@]}" -s "$STRAND" -t exon -g gene_id \
+            -a "$REF/annotation.gtf" -o "$OUT/hisat2/featureCounts.txt" "${bams[@]}" > "$LOG/featurecounts.log" 2>&1
+        mark featurecounts
+    fi
+fi
+
+# differential expression
+run_de() {
+    local src=$1 input=$2 dest=$3
+    done_or "deseq2_$src" && return
+    log "DESeq2 ($src)"
+    Rscript "$HERE/bin/deseq2.R" "$SHEET" "$dest" "$DESIGN" "$REF_LEVEL" "$src" "$input" "$REF/tx2gene.tsv" > "$LOG/deseq2_$src.log" 2>&1 \
+        || { log "DESeq2 failed, see $LOG/deseq2_$src.log"; exit 1; }
+    mark "deseq2_$src"
+}
+[[ $MODE != hisat2 ]] && run_de salmon "$OUT/salmon" "$OUT/deseq2_salmon"
+[[ $MODE != salmon ]] && run_de featurecounts "$OUT/hisat2/featureCounts.txt" "$OUT/deseq2_hisat2"
+
+log "MultiQC"
+multiqc -f -o "$OUT/multiqc" "$OUT/fastp" $( [[ -d $OUT/salmon ]] && echo "$OUT/salmon" ) \
+    $( [[ -d $OUT/hisat2 ]] && echo "$OUT/hisat2" ) > "$LOG/multiqc.log" 2>&1
+
+rm -rf "$OUT/work"
+log "finished: $OUT"

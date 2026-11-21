@@ -1,0 +1,33 @@
+sample	condition	treatment	genotype	run	experiment	geo_sample	sra_bytes	sra_md5	url
+D1	drought	Drought	Stettler	SRR15663929	SRX11960795	GSM5548580	2810830720	ac96eca4445686ab5dce70d66f0b2ef2	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663929/SRR15663929
+D4	drought	Drought	Stettler	SRR15663930	SRX11960796	GSM5548581	2986728293	7f476855dd44a7b807eb975e5f26680a	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663930/SRR15663930
+D6	drought	Drought	Stettler	SRR15663931	SRX11960797	GSM5548582	2905008600	976a115635081e069ff0f4440bad560c	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663931/SRR15663931
+D8	drought	Drought	Stettler	SRR15663932	SRX11960798	GSM5548583	2577974240	f2635946d2fa0cbee299232963501936	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663932/SRR15663932
+H1	heat	Heat	Stettler	SRR15663933	SRX11960799	GSM5548584	2982095497	65dc3a753f15235574874f6f2eb2dda0	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663933/SRR15663933
+H2	heat	Heat	Stettler	SRR15663934	SRX11960800	GSM5548585	3259933164	d15621139d034b09499c46519033d6a1	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663934/SRR15663934
+H3	heat	Heat	Stettler	SRR15663935	SRX11960801	GSM5548586	3238505565	95ac6f70c13203b175af323813e01f3b	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663935/SRR15663935
+H4	heat	Heat	Stettler	SRR15663936	SRX11960802	GSM5548587	2730124609	88f99d192c271394603c1b86cc841b5f	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663936/SRR15663936
+HD3	heat_drought	Heat and Drought	Stettler	SRR15663937	SRX11960803	GSM5548588	2441245778	a51e52371cda1fff776c894887a79d20	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663937/SRR15663937
+HD4	heat_drought	Heat and Drought	Stettler	SRR15663938	SRX11960804	GSM5548589	2819623328	7894255294c9705163abdc7d2dea8da7	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663938/SRR15663938
+HD7	heat_drought	Heat and Drought	Stettler	SRR15663939	SRX11960805	GSM5548590	2467595332	db1126e6f8996ac99ff81d8f16388a33	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663939/SRR15663939
+HD8	heat_drought	Heat and Drought	Stettler	SRR15663940	SRX11960806	GSM5548591	2656845894	df9f52aa536e53e27c70b2e03f0400ed	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663940/SRR15663940
+S1	salt	Salt	Stettler	SRR15663941	SRX11960807	GSM5548592	2537006932	bfed8694f31694526a12eba77c89179d	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663941/SRR15663941
+S3	salt	Salt	Stettler	SRR15663942	SRX11960808	GSM5548593	2725033494	cc52289862aace8f7ec66d4e5ed2886e	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663942/SRR15663942
+S5	salt	Salt	Stettler	SRR15663943	SRX11960809	GSM5548594	2912765902	7dbdd8ca27a579a4ab8136b70330f4bb	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663943/SRR15663943
+S8	salt	Salt	Stettler	SRR15663944	SRX11960810	GSM5548595	2767341744	47833e03c8d64179fe342473b7f9c46d	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663944/SRR15663944
+SD1	salt_drought	Salt and Drought	Stettler	SRR15663945	SRX11960811	GSM5548596	3666831892	8c5bcc50ea6ae08ca7a6f08ce9a6e1c3	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663945/SRR15663945
+SD5	salt_drought	Salt and Drought	Stettler	SRR15663946	SRX11960812	GSM5548597	3302667422	ae9c617494d6f94f561d70e83706383d	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663946/SRR15663946
+SD6	salt_drought	Salt and Drought	Stettler	SRR15663947	SRX11960813	GSM5548598	2459339704	740c96f168652a0232d45173b3527b2c	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663947/SRR15663947
+SD8	salt_drought	Salt and Drought	Stettler	SRR15663948	SRX11960814	GSM5548599	3348795349	931d7dd4ffee22819b65426625af1621	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663948/SRR15663948
+SH2	salt_heat	Salt and Heat	Stettler	SRR15663949	SRX11960815	GSM5548600	3052717785	0c52bec8d2b501ffbbe14edf7b1dfdae	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663949/SRR15663949
+SH3	salt_heat	Salt and Heat	Stettler	SRR15663950	SRX11960816	GSM5548601	2212212928	3c0956a48790cf6abc5657f1d2e18446	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663950/SRR15663950
+SH4	salt_heat	Salt and Heat	Stettler	SRR15663951	SRX11960817	GSM5548602	3382172590	3d1ad78e375ca065729f0dd999a2b1a2	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663951/SRR15663951
+SH8	salt_heat	Salt and Heat	Stettler	SRR15663952	SRX11960818	GSM5548603	2612162529	218d39cbe097f87a4297fb7bf327bea3	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663952/SRR15663952
+SHD4	salt_heat_drought	Salt and Heat and Drought	Stettler	SRR15663953	SRX11960819	GSM5548604	2212333406	3b96d3a2bef7032770b65f01fce18f32	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663953/SRR15663953
+SHD5	salt_heat_drought	Salt and Heat and Drought	Stettler	SRR15663954	SRX11960820	GSM5548605	2837436564	9b3569cc2b816bdeca6e3012b1697a78	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663954/SRR15663954
+SHD6	salt_heat_drought	Salt and Heat and Drought	Stettler	SRR15663955	SRX11960821	GSM5548606	2279315612	cf5c9310347f7f04143f3fd4b6039e2b	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663955/SRR15663955
+SHD7	salt_heat_drought	Salt and Heat and Drought	Stettler	SRR15663956	SRX11960822	GSM5548607	2926572828	08f3228d07d2ae29b48b41c20055bcfb	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663956/SRR15663956
+C1	control	Control	Stettler	SRR15663957	SRX11960823	GSM5548608	2760925216	6a579522830d7bb2434ad6c0f6d36823	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663957/SRR15663957
+C2	control	Control	Stettler	SRR15663958	SRX11960824	GSM5548609	2864675292	aeb8d7131006bf031760b27f918edc54	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663958/SRR15663958
+C4	control	Control	Stettler	SRR15663959	SRX11960825	GSM5548610	2668732979	224923d9726702c9e87535824a7807d8	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663959/SRR15663959
+C8	control	Control	Stettler	SRR15663960	SRX11960826	GSM5548611	2495005694	67fcd0b6efed978cf3fd344ac6e06fc2	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR15663960/SRR15663960

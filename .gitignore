@@ -1,0 +1,16 @@
+# data and results stay on the machine / bucket, not in git
+data/
+results/
+*.fastq
+*.fastq.gz
+*.fq.gz
+*.sra
+*.bam
+*.bam.csi
+
+# conda envs and caches
+env/
+env-download/
+.conda_pkgs/
+
+.DS_Store
