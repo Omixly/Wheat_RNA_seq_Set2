@@ -46,6 +46,18 @@ log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG/pipeline.log"; }
 done_or() { [[ -e $DONE/$1 ]]; }
 mark() { touch "$DONE/$1"; }
 
+# A results folder keeps one Salmon index, recorded as decoys=0 or decoys=1 in .done/salmon_index.
+# A run with the other setting would reuse that index and every finished sample, so stop instead.
+# Older folders have an empty marker; a decoy index always left reference/decoys.txt behind.
+if [[ $MODE != hisat2 ]] && done_or salmon_index; then
+    built=$(cat "$DONE/salmon_index")
+    [[ -n $built ]] || { [[ -s $REF/decoys.txt ]] && built=decoys=1 || built=decoys=0; }
+    if [[ $built != "decoys=$DECOY" ]]; then
+        log "this results folder has a Salmon index built with $built, but this run asks for decoys=$DECOY. Use a new -o folder"
+        exit 1
+    fi
+fi
+
 # samplesheet: sample,condition,fastq_1,fastq_2 (+ any extra factor columns); several runs per sample separated by ;
 col() { head -1 "$SHEET" | tr -d '\r' | tr ',' '\n' | grep -nx "$1" | cut -d: -f1; }
 C_S=$(col sample) C_C=$(col condition) C_1=$(col fastq_1) C_2=$(col fastq_2 || true)
@@ -130,7 +142,7 @@ if [[ $MODE != hisat2 ]]; then
         else
             salmon index -t "$REF/transcripts.fa" -i "$REF/salmon_index" -p "$THREADS" > "$LOG/salmon_index.log" 2>&1
         fi
-        mark salmon_index
+        echo "decoys=$DECOY" > "$DONE/salmon_index"
     fi
     mkdir -p "$OUT/salmon"
     for s in "${SAMPLES[@]}"; do
