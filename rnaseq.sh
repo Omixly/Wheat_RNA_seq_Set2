@@ -44,12 +44,10 @@ LOG=$OUT/logs
 mkdir -p "$REF" "$DONE" "$LOG" "$OUT/pipeline_info"
 
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG/pipeline.log"; }
+STEP=""
+step() { STEP=$*; log "$*"; }   # a step starting; the run dashboard reads these lines
 done_or() { [[ -e $DONE/$1 ]]; }
 mark() { touch "$DONE/$1"; }
-
-# Error messages from the tools also go to pipeline.log, and a failed run says so on its last line.
-exec 2> >(tee -a "$LOG/pipeline.log" >&2)
-trap 'rc=$?; (( rc == 0 )) || log "stopped with an error (exit $rc). The step above failed; its own log is in $LOG"' EXIT
 
 # A results folder keeps one Salmon index, recorded as decoys=0 or decoys=1 in .done/salmon_index.
 # A run with the other setting would reuse that index and every finished sample, so stop instead.
@@ -63,6 +61,11 @@ if [[ $MODE != hisat2 ]] && done_or salmon_index; then
         exit 1
     fi
 fi
+
+# Error messages from the tools also go to pipeline.log, and a failed run says so on its last line,
+# starting with the step that failed.
+exec 2> >(tee -a "$LOG/pipeline.log" >&2)
+trap 'rc=$?; (( rc == 0 )) || log "${STEP:+$STEP failed, }stopped with an error (exit $rc). The tool message is above; the step logs are in $LOG"' EXIT
 
 # samplesheet: sample,condition,fastq_1,fastq_2 (+ any extra factor columns); several runs per sample separated by ;
 col() { head -1 "$SHEET" | tr -d '\r' | tr ',' '\n' | grep -nx "$1" | cut -d: -f1; }
@@ -98,7 +101,7 @@ log "samples: ${#SAMPLES[@]}, paired: $PAIRED, mode: $MODE"
 
 # reference
 if ! done_or reference; then
-    log "preparing reference"
+    step "preparing reference"
     if [[ $GENOME == *.gz ]]; then pigz -dc -p "$THREADS" "$GENOME" > "$REF/genome.fa"; else ln -sf "$GENOME" "$REF/genome.fa"; fi
     if [[ $ANNOT == *.gz ]]; then pigz -dc "$ANNOT" > "$REF/annotation.in"; else ln -sf "$ANNOT" "$REF/annotation.in"; fi
     gffread "$REF/annotation.in" -T -o "$REF/annotation.gtf" 2> "$LOG/gffread.log"
@@ -116,7 +119,7 @@ mkdir -p "$OUT/fastp" "$OUT/work"
 FASTP_T=$(( THREADS > 16 ? 16 : THREADS ))
 for s in "${SAMPLES[@]}"; do
     done_or "fastp_$s" && continue
-    log "fastp $s"
+    step "fastp $s"
     r1=$(field "$s" "$C_1"); r2=$(field "$s" "${C_2:-0}")
     if [[ $r1 == *";"* ]]; then cat ${r1//;/ } > "$OUT/work/${s}_in_R1.fastq.gz"; r1=$OUT/work/${s}_in_R1.fastq.gz; fi
     if [[ $r2 == *";"* ]]; then cat ${r2//;/ } > "$OUT/work/${s}_in_R2.fastq.gz"; r2=$OUT/work/${s}_in_R2.fastq.gz; fi
@@ -131,6 +134,21 @@ for s in "${SAMPLES[@]}"; do
     mark "fastp_$s"
 done
 
+# How long the Salmon index took and what it was built from, so the next build can be estimated
+# (the run dashboard can read it). One JSON object; null where a value is not known on this machine.
+index_record() {   # index_record <start, epoch seconds> <start, ISO time> <input bytes>
+    local end memory=null peak=null version
+    end=$(date +%s)
+    [[ -r /proc/meminfo ]] && memory=$(awk '/^MemTotal/{printf "%.1f", $2 / 1048576}' /proc/meminfo)
+    [[ -s $LOG/salmon_index.time ]] && peak=$(awk -F': ' '/Maximum resident set size/{printf "%.1f", $2 / 1048576}' "$LOG/salmon_index.time")
+    version=$(salmon --version 2>&1 | awk '{print $NF; exit}')
+    printf '{"decoys": %d, "started": "%s", "finished": "%s", "seconds": %d, "threads": %d, "cores": %d, ' \
+        "$DECOY" "$2" "$(date -u +%FT%TZ)" "$((end - $1))" "$THREADS" "$(nproc)"
+    printf '"memory_gb": %s, "peak_memory_gb": %s, "input_gb": %.2f, "index_gb": %.2f, "salmon": "%s"}\n' \
+        "${memory:-null}" "${peak:-null}" "$(awk -v b="$3" 'BEGIN{print b / 1e9}')" \
+        "$(du -sk "$REF/salmon_index" | awk '{print $1 * 1024 / 1e9}')" "$version"
+}
+
 reads() {
     if (( PAIRED )); then echo "$2 $OUT/fastp/${1}_R1.fastq.gz $3 $OUT/fastp/${1}_R2.fastq.gz"
     else echo "$4 $OUT/fastp/${1}_R1.fastq.gz"; fi
@@ -139,21 +157,32 @@ reads() {
 # salmon
 if [[ $MODE != hisat2 ]]; then
     if ! done_or salmon_index; then
-        log "salmon index (decoys: $DECOY)"
+        step "salmon index (decoys: $DECOY)"
+        index_start=$(date +%s) index_started=$(date -u +%FT%TZ)
+        # peak memory, where GNU time is installed
+        timer=(); /usr/bin/time --version 2>&1 | grep -q GNU && timer=(/usr/bin/time -v -o "$LOG/salmon_index.time")
         if (( DECOY )); then
+            log "salmon index (decoys: 1): 1/3 listing genome sequences as decoys"
             grep '^>' "$REF/genome.fa" | cut -d' ' -f1 | sed 's/^>//' > "$REF/decoys.txt"
+            log "salmon index (decoys: 1): 2/3 joining transcripts and genome ($(du -h "$REF/genome.fa" | cut -f1) genome)"
             cat "$REF/transcripts.fa" "$REF/genome.fa" > "$REF/gentrome.fa"
-            salmon index -t "$REF/gentrome.fa" -d "$REF/decoys.txt" -i "$REF/salmon_index" -p "$THREADS" > "$LOG/salmon_index.log" 2>&1
+            index_input=$(wc -c < "$REF/gentrome.fa")
+            log "salmon index (decoys: 1): 3/3 building the index, the longest part (progress in $LOG/salmon_index.log)"
+            ${timer[@]+"${timer[@]}"} salmon index -t "$REF/gentrome.fa" -d "$REF/decoys.txt" -i "$REF/salmon_index" -p "$THREADS" > "$LOG/salmon_index.log" 2>&1
             rm -f "$REF/gentrome.fa"
         else
-            salmon index -t "$REF/transcripts.fa" -i "$REF/salmon_index" -p "$THREADS" > "$LOG/salmon_index.log" 2>&1
+            index_input=$(wc -c < "$REF/transcripts.fa")
+            ${timer[@]+"${timer[@]}"} salmon index -t "$REF/transcripts.fa" -i "$REF/salmon_index" -p "$THREADS" > "$LOG/salmon_index.log" 2>&1
         fi
+        index_record "$index_start" "$index_started" "$index_input" > "$OUT/pipeline_info/salmon_index.json"
+        secs=$(( $(date +%s) - index_start ))
+        log "salmon index (decoys: $DECOY): done in $((secs / 3600)) h $((secs % 3600 / 60)) min, $(du -sh "$REF/salmon_index" | cut -f1)"
         echo "decoys=$DECOY" > "$DONE/salmon_index"
     fi
     mkdir -p "$OUT/salmon"
     for s in "${SAMPLES[@]}"; do
         done_or "salmon_$s" && continue
-        log "salmon quant $s"
+        step "salmon quant $s"
         extra=(--seqBias); (( PAIRED )) && extra+=(--gcBias)
         salmon quant -i "$REF/salmon_index" -l A $(reads "$s" -1 -2 -r) -p "$THREADS" \
             --validateMappings "${extra[@]}" -o "$OUT/salmon/$s" > "$LOG/salmon_$s.log" 2>&1
@@ -164,7 +193,7 @@ fi
 # hisat2 + featureCounts
 if [[ $MODE != salmon ]]; then
     if ! done_or hisat2_index; then
-        log "hisat2 index"
+        step "hisat2 index"
         mkdir -p "$REF/hisat2"
         hisat2-build -p "$THREADS" "$REF/genome.fa" "$REF/hisat2/genome" > "$LOG/hisat2_index.log" 2>&1
         mark hisat2_index
@@ -172,7 +201,7 @@ if [[ $MODE != salmon ]]; then
     mkdir -p "$OUT/hisat2"
     for s in "${SAMPLES[@]}"; do
         done_or "hisat2_$s" && continue
-        log "hisat2 $s"
+        step "hisat2 $s"
         hisat2 -p "$THREADS" -x "$REF/hisat2/genome" $(reads "$s" -1 -2 -U) \
             --new-summary --summary-file "$OUT/hisat2/$s.hisat2.summary.txt" 2> "$LOG/hisat2_$s.log" \
             | samtools sort -@ 4 -m 2G -T "$OUT/work/$s" -o "$OUT/hisat2/$s.bam" - 2>> "$LOG/hisat2_$s.log"
@@ -194,7 +223,7 @@ if [[ $MODE != salmon ]]; then
                 log "no salmon run to infer strandedness, using unstranded (-s 0); set -S if known"
             fi
         fi
-        log "featureCounts"
+        step "featureCounts"
         fc_pe=(); (( PAIRED )) && fc_pe=(-p --countReadPairs)
         bams=(); for s in "${SAMPLES[@]}"; do bams+=("$OUT/hisat2/$s.bam"); done
         featureCounts -T "$THREADS" "${fc_pe[@]}" -s "$STRAND" -t exon -g gene_id \
@@ -207,7 +236,7 @@ fi
 run_de() {
     local src=$1 input=$2 dest=$3
     done_or "deseq2_$src" && return
-    log "DESeq2 ($src)"
+    step "DESeq2 ($src)"
     Rscript "$HERE/bin/deseq2.R" "$SHEET" "$dest" "$DESIGN" "$REF_LEVEL" "$src" "$input" "$REF/tx2gene.tsv" > "$LOG/deseq2_$src.log" 2>&1 \
         || { log "DESeq2 failed, see $LOG/deseq2_$src.log"; exit 1; }
     mark "deseq2_$src"
@@ -215,7 +244,7 @@ run_de() {
 [[ $MODE != hisat2 ]] && run_de salmon "$OUT/salmon" "$OUT/deseq2_salmon"
 [[ $MODE != salmon ]] && run_de featurecounts "$OUT/hisat2/featureCounts.txt" "$OUT/deseq2_hisat2"
 
-log "MultiQC"
+step "MultiQC"
 multiqc -f -o "$OUT/multiqc" "$OUT/fastp" $( [[ -d $OUT/salmon ]] && echo "$OUT/salmon" ) \
     $( [[ -d $OUT/hisat2 ]] && echo "$OUT/hisat2" ) > "$LOG/multiqc.log" 2>&1
 

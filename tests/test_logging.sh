@@ -33,6 +33,14 @@ run bad_sheet "$TMP/bad.csv"
 check bad_sheet "samplesheet needs columns"
 check bad_sheet "stopped with an error"
 
+# a refused rerun (decoy setting does not match) changes nothing, so its message must stay the last line:
+# the run dashboard reads the last line to show how the previous run ended
+mkdir -p "$TMP/out_refused/.done"; echo "decoys=0" > "$TMP/out_refused/.done/salmon_index"
+run refused "$TMP/bad.csv"
+last=$(grep -v '^$' "$TMP/out_refused/logs/pipeline.log" | tail -1)
+if [[ $last == *"this results folder has a Salmon index"* ]]; then echo "ok   refused: refusal is the last line"
+else echo "FAIL refused: last line is: $last"; fails=$((fails + 1)); fi
+
 # a tool failing part way: its own message and the stop are both in the log
 # (needs bash 4 or newer, as on the server; the bash that comes with macOS is 3.2)
 if (( BASH_VERSINFO[0] < 4 )); then
@@ -44,6 +52,6 @@ fi
 run tool_fails "$TMP/good.csv"
 check tool_fails "preparing reference"
 check tool_fails "pigz: genome.fa.gz: unexpected end of file"
-check tool_fails "stopped with an error"
+check tool_fails "preparing reference failed, stopped with an error"   # starts with the step, for the dashboard
 
 [[ $fails -eq 0 ]] && echo "all passed" || { echo "$fails failed"; exit 1; }
