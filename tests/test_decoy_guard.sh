@@ -32,18 +32,21 @@ expect_pass() {    # the guard let it through (it then stops later at the dummy 
     if grep -q "Use a new -o folder" "$TMP/out_$1.log"; then echo "FAIL $1 (guard stopped a valid run)"; cat "$TMP/out_$1.log"; fails=$((fails + 1)); else echo "ok   $1"; fi
 }
 
+# decoys are the default; -d still works and -n turns them off
+run no_decoy_index_then_default_run "decoys=0";    expect_guard no_decoy_index_then_default_run
 run no_decoy_index_then_decoy_run  "decoys=0" -d; expect_guard no_decoy_index_then_decoy_run
-run decoy_index_then_plain_run     "decoys=1";    expect_guard decoy_index_then_plain_run
+run decoy_index_then_plain_run     "decoys=1" -n; expect_guard decoy_index_then_plain_run
 # folders from before the setting was recorded: an empty marker, and reference/decoys.txt only if decoys were used
-run old_plain_then_decoy_run       ""         -d; expect_guard old_plain_then_decoy_run
-run old_plain_resumed              "";            expect_pass  old_plain_resumed
+run old_plain_then_default_run     "";            expect_guard old_plain_then_default_run
+run old_plain_resumed              ""         -n; expect_pass  old_plain_resumed
 mkdir -p "$TMP/out_old_decoy_resumed/reference"; echo chr1A > "$TMP/out_old_decoy_resumed/reference/decoys.txt"
-run old_decoy_resumed              ""         -d; expect_pass  old_decoy_resumed
+run old_decoy_resumed              "";            expect_pass  old_decoy_resumed
 mkdir -p "$TMP/out_old_decoy_then_plain/reference"; echo chr1A > "$TMP/out_old_decoy_then_plain/reference/decoys.txt"
-run old_decoy_then_plain           "";            expect_guard old_decoy_then_plain
+run old_decoy_then_plain           ""         -n; expect_guard old_decoy_then_plain
+run same_setting_default           "decoys=1";    expect_pass  same_setting_default
 run same_setting_decoys            "decoys=1" -d; expect_pass  same_setting_decoys
-run same_setting_plain             "decoys=0";    expect_pass  same_setting_plain
-run new_folder                     none       -d; expect_pass  new_folder
-run hisat2_only_ignores_salmon     "decoys=0" -d -m hisat2; expect_pass hisat2_only_ignores_salmon
+run same_setting_plain             "decoys=0" -n; expect_pass  same_setting_plain
+run new_folder                     none;          expect_pass  new_folder
+run hisat2_only_ignores_salmon     "decoys=0" -m hisat2; expect_pass hisat2_only_ignores_salmon
 
 [[ $fails -eq 0 ]] && echo "all passed" || { echo "$fails failed"; exit 1; }

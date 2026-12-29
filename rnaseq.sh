@@ -3,7 +3,7 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-SHEET="" GENOME="" ANNOT="" OUT="" REF_LEVEL="" DECOY=0
+SHEET="" GENOME="" ANNOT="" OUT="" REF_LEVEL="" DECOY=1
 THREADS=$(nproc)
 MODE=salmon
 DESIGN="~ condition"
@@ -11,11 +11,11 @@ STRAND=auto
 ENV_PREFIX=$HERE/env
 
 usage() {
-    echo "usage: $0 -s samplesheet.csv -g genome.fa[.gz] -a annotation.gtf|gff3 -o outdir [-m salmon|hisat2|both] [-t threads] [-r ref_condition] [-f '~ condition'] [-S auto|0|1|2] [-d] [-e env]" >&2
+    echo "usage: $0 -s samplesheet.csv -g genome.fa[.gz] -a annotation.gtf|gff3 -o outdir [-m salmon|hisat2|both] [-t threads] [-r ref_condition] [-f '~ condition'] [-S auto|0|1|2] [-n] [-e env]" >&2
     exit 1
 }
 
-while getopts "s:g:a:o:m:t:r:f:S:de:h" opt; do
+while getopts "s:g:a:o:m:t:r:f:S:dne:h" opt; do
     case $opt in
         s) SHEET=$(realpath "$OPTARG") ;;
         g) GENOME=$(realpath "$OPTARG") ;;
@@ -26,7 +26,8 @@ while getopts "s:g:a:o:m:t:r:f:S:de:h" opt; do
         r) REF_LEVEL=$OPTARG ;;
         f) DESIGN=$OPTARG ;;
         S) STRAND=$OPTARG ;;
-        d) DECOY=1 ;;
+        d) DECOY=1 ;;   # the default; kept so older commands still work
+        n) DECOY=0 ;;
         e) ENV_PREFIX=$OPTARG ;;
         *) usage ;;
     esac
@@ -52,12 +53,13 @@ trap 'rc=$?; (( rc == 0 )) || log "stopped with an error (exit $rc). The step ab
 
 # A results folder keeps one Salmon index, recorded as decoys=0 or decoys=1 in .done/salmon_index.
 # A run with the other setting would reuse that index and every finished sample, so stop instead.
+# Decoys are the default (-d); -n turns them off.
 # Older folders have an empty marker; a decoy index always left reference/decoys.txt behind.
 if [[ $MODE != hisat2 ]] && done_or salmon_index; then
     built=$(cat "$DONE/salmon_index")
     [[ -n $built ]] || { [[ -s $REF/decoys.txt ]] && built=decoys=1 || built=decoys=0; }
     if [[ $built != "decoys=$DECOY" ]]; then
-        log "this results folder has a Salmon index built with $built, but this run asks for decoys=$DECOY. Use a new -o folder"
+        log "this results folder has a Salmon index built with $built, but this run asks for decoys=$DECOY. Use a new -o folder, or add -n to continue a folder built without decoys"
         exit 1
     fi
 fi
@@ -85,7 +87,7 @@ single=$(tail -n +2 "$SHEET" | tr -d '\r' | awk -F, -v c="$C_C" 'NF{print $c}' |
 {
     echo "date: $(date)"
     echo "command: $0 $*"
-    echo "mode: $MODE  paired: $PAIRED  threads: $THREADS  design: $DESIGN"
+    echo "mode: $MODE  paired: $PAIRED  threads: $THREADS  design: $DESIGN  decoys: $DECOY"
     for t in fastp salmon hisat2 samtools featureCounts gffread multiqc; do
         printf '%s: ' "$t"; ($t --version 2>&1 || $t -v 2>&1 || true) | grep -m1 -Eo '[0-9]+\.[0-9]+(\.[0-9]+)?' || echo NA
     done

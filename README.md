@@ -58,19 +58,19 @@ cd /scratch/Wheat_RNA_seq_Set2
 ./rnaseq.sh -s data/reads/samplesheet.csv \
   -g data/reference/Triticum_aestivum.IWGSC.dna.toplevel.fa.gz \
   -a data/reference/Triticum_aestivum.IWGSC.63.gff3.gz \
-  -o results -t 8 -r control -d
+  -o results -t 8 -r control
 ```
 
 ### Salmon decoys
 
-Runs use `-d`: the Salmon index includes the genome as decoy sequence, so reads from outside the annotated
-transcripts (intergenic regions, unannotated genes, pseudogenes) are not assigned to a similar transcript.
-The index is built from the transcripts plus the whole genome (about 15 GB of sequence for wheat), which
-needs more memory and time than a transcript-only index. The combined sequence is kept on disk while the
-index is built (`reference/gentrome.fa`, deleted afterwards).
+Runs use Salmon decoys, the pipeline's default: the Salmon index includes the genome as decoy sequence, so
+reads from outside the annotated transcripts (intergenic regions, unannotated genes, pseudogenes) are not
+assigned to a similar transcript. The index is built from the transcripts plus the whole genome (about 15
+GB of sequence for wheat), which needs more memory and time than a transcript-only index. The combined
+sequence is kept on disk while the index is built (`reference/gentrome.fa`, deleted afterwards).
 
-To run without decoys, leave out `-d` and use a different `-o` folder. A results folder keeps the index it
-was built with, and the pipeline stops if the setting does not match.
+To run without decoys, add `-n` and use a different `-o` folder. A results folder keeps the index it was
+built with, and the pipeline stops if the setting does not match.
 
 Both download scripts keep a log next to their files: `data/reference/download.log` and
 `data/reads/download.log`. To follow one while it runs: `tail -f data/reads/download.log` (Ctrl+C stops
