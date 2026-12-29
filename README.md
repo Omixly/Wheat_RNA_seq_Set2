@@ -58,24 +58,19 @@ cd /scratch/Wheat_RNA_seq_Set2
 ./rnaseq.sh -s data/reads/samplesheet.csv \
   -g data/reference/Triticum_aestivum.IWGSC.dna.toplevel.fa.gz \
   -a data/reference/Triticum_aestivum.IWGSC.63.gff3.gz \
-  -o results_decoy -t 8 -r control -d
+  -o results -t 8 -r control -d
 ```
 
 ### Salmon decoys
 
-`-d` builds a decoy-aware Salmon index: the whole wheat genome is added next to the transcripts, so reads
-from elsewhere in the genome (intergenic regions, unannotated genes, pseudogenes) are not counted against a
-similar transcript. This makes the counts more accurate, at a cost:
+Runs use `-d`: the Salmon index includes the genome as decoy sequence, so reads from outside the annotated
+transcripts (intergenic regions, unannotated genes, pseudogenes) are not assigned to a similar transcript.
+The index is built from the transcripts plus the whole genome (about 15 GB of sequence for wheat), which
+needs more memory and time than a transcript-only index. The combined sequence is kept on disk while the
+index is built (`reference/gentrome.fa`, deleted afterwards).
 
-- the index is built from about 15 GB of sequence (the 14.5 Gb genome plus the transcripts) instead of the
-  transcripts alone, so it needs much more memory and time, and about 15 GB of extra temporary disk while it
-  is built (`reference/gentrome.fa`, deleted afterwards)
-- the machine must be sized for it: ask George before the run. Test with the two quick-test samples (`C1,C2`)
-  first; the index is built once per results folder and reused for all 32 samples
-
-Without decoys, drop `-d` and use `-o results`. A results folder keeps the index it was built with, so
-use a separate folder for each setting (the pipeline stops if they do not match). Keeping both lets you
-compare the two.
+To run without decoys, leave out `-d` and use a different `-o` folder. A results folder keeps the index it
+was built with, and the pipeline stops if the setting does not match.
 
 Both download scripts keep a log next to their files: `data/reference/download.log` and
 `data/reads/download.log`. To follow one while it runs: `tail -f data/reads/download.log` (Ctrl+C stops
