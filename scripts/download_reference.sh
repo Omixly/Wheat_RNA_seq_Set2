@@ -9,6 +9,9 @@ GENOME=fasta/triticum_aestivum/dna/Triticum_aestivum.IWGSC.dna.toplevel.fa.gz
 ANNOT=gff3/triticum_aestivum/Triticum_aestivum.IWGSC.63.gff3.gz
 
 mkdir -p "$OUT"
+# everything this script prints also goes to download.log, with the time
+exec > >(while IFS= read -r line; do printf '[%s] %s\n' "$(date '+%F %T')" "$line"; done | tee -a "$OUT/download.log") 2>&1
+trap 'rc=$?; (( rc == 0 )) || echo "stopped with an error (exit $rc), see the line above"' EXIT
 for path in "$GENOME" "$ANNOT"; do
     f=$OUT/$(basename "$path")
     # Ensembl CHECKSUMS uses the BSD `sum` algorithm (default of `sum` on Linux and macOS)
@@ -18,7 +21,7 @@ for path in "$GENOME" "$ANNOT"; do
         continue
     fi
     echo "downloading $(basename "$f")"
-    curl -fL --retry 5 --retry-delay 10 -C - -o "$f" "$BASE/$path"
+    curl -fsSL --retry 5 --retry-delay 10 -C - -o "$f" "$BASE/$path"
     got=$(sum "$f" | awk '{print $1, $2}')
     [[ $got == "$want" ]] || { echo "checksum mismatch for $f ($got, expected $want); delete it and rerun" >&2; exit 1; }
 done

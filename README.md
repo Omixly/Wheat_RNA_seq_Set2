@@ -77,6 +77,10 @@ Without decoys, drop `-d` and use `-o results`. A results folder keeps the index
 use a separate folder for each setting (the pipeline stops if they do not match). Keeping both lets you
 compare the two.
 
+Both download scripts keep a log next to their files: `data/reference/download.log` and
+`data/reads/download.log`. To follow one while it runs: `tail -f data/reads/download.log` (Ctrl+C stops
+watching, not the download). If a download stops, the last line says so.
+
 `download_reads.sh` can be stopped and rerun: finished samples are skipped and a half-downloaded file
 resumes. It installs `sra-tools` into `./env-download` if `fasterq-dump` isn't found. Space needed:
 about 3 GB per `.sra` plus about 15 GB temporary per sample during conversion; the `.sra` is deleted

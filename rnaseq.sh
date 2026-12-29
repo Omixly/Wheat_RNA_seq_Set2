@@ -46,6 +46,10 @@ log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG/pipeline.log"; }
 done_or() { [[ -e $DONE/$1 ]]; }
 mark() { touch "$DONE/$1"; }
 
+# Error messages from the tools also go to pipeline.log, and a failed run says so on its last line.
+exec 2> >(tee -a "$LOG/pipeline.log" >&2)
+trap 'rc=$?; (( rc == 0 )) || log "stopped with an error (exit $rc). The step above failed; its own log is in $LOG"' EXIT
+
 # A results folder keeps one Salmon index, recorded as decoys=0 or decoys=1 in .done/salmon_index.
 # A run with the other setting would reuse that index and every finished sample, so stop instead.
 # Older folders have an empty marker; a decoy index always left reference/decoys.txt behind.
@@ -61,22 +65,22 @@ fi
 # samplesheet: sample,condition,fastq_1,fastq_2 (+ any extra factor columns); several runs per sample separated by ;
 col() { head -1 "$SHEET" | tr -d '\r' | tr ',' '\n' | grep -nx "$1" | cut -d: -f1; }
 C_S=$(col sample) C_C=$(col condition) C_1=$(col fastq_1) C_2=$(col fastq_2 || true)
-[[ -n $C_S && -n $C_C && -n $C_1 ]] || { echo "samplesheet needs columns sample,condition,fastq_1[,fastq_2]" >&2; exit 1; }
+[[ -n $C_S && -n $C_C && -n $C_1 ]] || { log "samplesheet needs columns sample,condition,fastq_1[,fastq_2]"; exit 1; }
 
 mapfile -t SAMPLES < <(tail -n +2 "$SHEET" | tr -d '\r' | awk -F, -v c="$C_S" 'NF{print $c}')
 dups=$(printf '%s\n' "${SAMPLES[@]}" | sort | uniq -d)
-[[ -z $dups ]] || { echo "duplicate sample names: $dups" >&2; exit 1; }
+[[ -z $dups ]] || { log "duplicate sample names: $dups"; exit 1; }
 field() { tail -n +2 "$SHEET" | tr -d '\r' | awk -F, -v s="$1" -v cs="$C_S" -v c="$2" '$cs==s{print (c?$c:"")}'; }
 
 PAIRED=1
 for s in "${SAMPLES[@]}"; do
     r1=$(field "$s" "$C_1"); r2=$(field "$s" "${C_2:-0}")
     [[ -z $r2 ]] && PAIRED=0
-    for f in ${r1//;/ } ${r2//;/ }; do [[ -s $f ]] || { echo "missing file for $s: $f" >&2; exit 1; }; done
+    for f in ${r1//;/ } ${r2//;/ }; do [[ -s $f ]] || { log "missing file for $s: $f"; exit 1; }; done
 done
-[[ $(tail -n +2 "$SHEET" | awk -F, -v c="$C_C" 'NF{print $c}' | sort -u | wc -l) -ge 2 ]] || { echo "need at least 2 conditions" >&2; exit 1; }
+[[ $(tail -n +2 "$SHEET" | awk -F, -v c="$C_C" 'NF{print $c}' | sort -u | wc -l) -ge 2 ]] || { log "need at least 2 conditions"; exit 1; }
 single=$(tail -n +2 "$SHEET" | tr -d '\r' | awk -F, -v c="$C_C" 'NF{print $c}' | sort | uniq -c | awk '$1<2{print $2}')
-[[ -z $single ]] || { echo "each condition needs at least 2 replicates, these have 1: $single" >&2; exit 1; }
+[[ -z $single ]] || { log "each condition needs at least 2 replicates, these have 1: $single"; exit 1; }
 
 {
     echo "date: $(date)"
@@ -171,8 +175,8 @@ if [[ $MODE != salmon ]]; then
             --new-summary --summary-file "$OUT/hisat2/$s.hisat2.summary.txt" 2> "$LOG/hisat2_$s.log" \
             | samtools sort -@ 4 -m 2G -T "$OUT/work/$s" -o "$OUT/hisat2/$s.bam" - 2>> "$LOG/hisat2_$s.log"
         # CSI: wheat chromosomes are longer than the BAI limit
-        samtools index -c "$OUT/hisat2/$s.bam"
-        samtools flagstat -@ 4 "$OUT/hisat2/$s.bam" > "$OUT/hisat2/$s.flagstat.txt"
+        samtools index -c "$OUT/hisat2/$s.bam" 2>> "$LOG/hisat2_$s.log"
+        samtools flagstat -@ 4 "$OUT/hisat2/$s.bam" > "$OUT/hisat2/$s.flagstat.txt" 2>> "$LOG/hisat2_$s.log"
         mark "hisat2_$s"
     done
 

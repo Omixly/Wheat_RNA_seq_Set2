@@ -43,6 +43,7 @@ md5() { if command -v md5sum > /dev/null; then md5sum "$1" | cut -d' ' -f1; else
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$OUT/download.log"; }
 
 mkdir -p "$OUT/.done" "$OUT/tmp"
+trap 'rc=$?; (( rc == 0 )) || log "stopped with an error (exit $rc), see the line above"' EXIT
 OUT=$(cd "$OUT" && pwd)
 log "runs: $RUNS  out: $OUT  threads: $THREADS"
 
