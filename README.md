@@ -70,8 +70,6 @@ similar transcript. This makes the counts more accurate, at a cost:
 - the index is built from about 15 GB of sequence (the 14.5 Gb genome plus the transcripts) instead of the
   transcripts alone, so it needs much more memory and time, and about 15 GB of extra temporary disk while it
   is built (`reference/gentrome.fa`, deleted afterwards)
-- the machine must be sized for it: ask George before the run. Test with the two quick-test samples (`C1,C2`)
-  first; the index is built once per results folder and reused for all 32 samples
 
 Without decoys, drop `-d` and use `-o results`. A results folder keeps the index it was built with, so
 use a separate folder for each setting (the pipeline stops if they do not match). Keeping both lets you
