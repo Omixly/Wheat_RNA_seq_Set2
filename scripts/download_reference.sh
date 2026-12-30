@@ -25,4 +25,18 @@ for path in "$GENOME" "$ANNOT"; do
     got=$(sum "$f" | awk '{print $1, $2}')
     [[ $got == "$want" ]] || { echo "checksum mismatch for $f ($got, expected $want); delete it and rerun" >&2; exit 1; }
 done
+# GO terms per gene (for the GO enrichment step) from Ensembl Plants BioMart, and the GO ontology
+if [[ -s $OUT/go_terms.tsv && -s $OUT/go-basic.obo ]]; then
+    echo "already have go_terms.tsv and go-basic.obo"
+else
+    echo "downloading go_terms.tsv (wheat GO annotation from Ensembl Plants BioMart, about 35 MB)"
+    query='<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query virtualSchemaName="plants_mart" formatter="TSV" header="0" uniqueRows="1" count="" datasetConfigVersion="0.6"><Dataset name="taestivum_eg_gene" interface="default"><Attribute name="ensembl_gene_id"/><Attribute name="go_id"/><Attribute name="name_1006"/><Attribute name="namespace_1003"/></Dataset></Query>'
+    curl -fsSL --retry 3 -G --data-urlencode "query=$query" -o "$OUT/go_terms.tsv.part" "https://plants.ensembl.org/biomart/martservice"
+    n=$(grep -c "GO:" "$OUT/go_terms.tsv.part" || true)
+    [[ $n -gt 100000 ]] || { echo "go_terms.tsv looks wrong ($n lines with a GO id); delete it and rerun" >&2; exit 1; }
+    mv "$OUT/go_terms.tsv.part" "$OUT/go_terms.tsv"
+    echo "downloading go-basic.obo (the GO ontology, about 32 MB)"
+    curl -fsSL --retry 3 -o "$OUT/go-basic.obo" "https://purl.obolibrary.org/obo/go/go-basic.obo"
+    grep -q "^\[Term\]" "$OUT/go-basic.obo" || { echo "go-basic.obo looks wrong; delete it and rerun" >&2; exit 1; }
+fi
 echo "reference in $OUT"

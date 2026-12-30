@@ -3,7 +3,7 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-SHEET="" GENOME="" ANNOT="" OUT="" REF_LEVEL="" DECOY=1
+SHEET="" GENOME="" ANNOT="" OUT="" REF_LEVEL="" DECOY=1 GO_TABLE=""
 THREADS=$(nproc)
 MODE=salmon
 DESIGN="~ condition"
@@ -11,11 +11,11 @@ STRAND=auto
 ENV_PREFIX=$HERE/env
 
 usage() {
-    echo "usage: $0 -s samplesheet.csv -g genome.fa[.gz] -a annotation.gtf|gff3 -o outdir [-m salmon|hisat2|both] [-t threads] [-r ref_condition] [-f '~ condition'] [-S auto|0|1|2] [-n] [-e env]" >&2
+    echo "usage: $0 -s samplesheet.csv -g genome.fa[.gz] -a annotation.gtf|gff3 -o outdir [-m salmon|hisat2|both] [-t threads] [-r ref_condition] [-f '~ condition'] [-S auto|0|1|2] [-n] [-G go_terms.tsv] [-e env]" >&2
     exit 1
 }
 
-while getopts "s:g:a:o:m:t:r:f:S:dne:h" opt; do
+while getopts "s:g:a:o:m:t:r:f:S:dnG:e:h" opt; do
     case $opt in
         s) SHEET=$(realpath "$OPTARG") ;;
         g) GENOME=$(realpath "$OPTARG") ;;
@@ -28,6 +28,7 @@ while getopts "s:g:a:o:m:t:r:f:S:dne:h" opt; do
         S) STRAND=$OPTARG ;;
         d) DECOY=1 ;;   # the default; kept so older commands still work
         n) DECOY=0 ;;
+        G) GO_TABLE=$(realpath "$OPTARG") ;;   # GO terms per gene; default: go_terms.tsv next to the annotation
         e) ENV_PREFIX=$OPTARG ;;
         *) usage ;;
     esac
@@ -244,8 +245,26 @@ run_de() {
 [[ $MODE != hisat2 ]] && run_de salmon "$OUT/salmon" "$OUT/deseq2_salmon"
 [[ $MODE != salmon ]] && run_de featurecounts "$OUT/hisat2/featureCounts.txt" "$OUT/deseq2_hisat2"
 
+# GO enrichment: which biological processes the changed genes belong to. Needs a GO table (gene, GO id,
+# term, namespace) and go-basic.obo next to it; download_reference.sh fetches both where Ensembl has them.
+[[ -n $GO_TABLE ]] || GO_TABLE=$(dirname "$ANNOT")/go_terms.tsv
+run_go() {
+    local src=$1 dest=$2
+    done_or "go_$src" && return
+    if [[ ! -s $GO_TABLE ]]; then
+        log "GO enrichment skipped: no GO table at $GO_TABLE (see the README)"
+        return
+    fi
+    step "GO enrichment ($src)"
+    python3 -I "$HERE/bin/go_enrichment.py" "$dest" "$GO_TABLE" "$(dirname "$GO_TABLE")/go-basic.obo" "$dest/go_enrichment" > "$LOG/go_$src.log" 2>&1 \
+        || { log "GO enrichment failed, see $LOG/go_$src.log"; exit 1; }
+    mark "go_$src"
+}
+[[ $MODE != hisat2 ]] && run_go salmon "$OUT/deseq2_salmon"
+[[ $MODE != salmon ]] && run_go featurecounts "$OUT/deseq2_hisat2"
+
 step "MultiQC"
-multiqc -f -o "$OUT/multiqc" "$OUT/fastp" $( [[ -d $OUT/salmon ]] && echo "$OUT/salmon" ) \
+multiqc -f --cl-config "fastp: {s_name_filenames: true}" -o "$OUT/multiqc" "$OUT/fastp" $( [[ -d $OUT/salmon ]] && echo "$OUT/salmon" ) \
     $( [[ -d $OUT/hisat2 ]] && echo "$OUT/hisat2" ) > "$LOG/multiqc.log" 2>&1
 
 rm -rf "$OUT/work"

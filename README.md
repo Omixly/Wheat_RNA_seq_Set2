@@ -38,7 +38,7 @@ The links, sizes and MD5s in `metadata/runs.tsv` came from NCBI's locate service
 ```
 metadata/runs.tsv              sample table + download links
 scripts/download_reads.sh      .sra -> fastq.gz, writes data/reads/samplesheet.csv
-scripts/download_reference.sh  wheat genome + GFF3 (Ensembl Plants release 63)
+scripts/download_reference.sh  wheat genome + GFF3 (Ensembl Plants release 63), GO terms per gene (BioMart) and go-basic.obo
 install.sh, environment.lock.yml   pipeline tools (conda)
 rnaseq.sh, bin/deseq2.R        pipeline: fastp -> Salmon -> DESeq2 -> MultiQC
 data/, results/                created on the machine, not in git
@@ -51,7 +51,7 @@ git clone https://github.com/Omixly/Wheat_RNA_seq_Set2.git /scratch/Wheat_RNA_se
 cd /scratch/Wheat_RNA_seq_Set2
 
 ./install.sh                                  # once: pipeline tools into ./env
-./scripts/download_reference.sh               # about 4.3 GB
+./scripts/download_reference.sh               # about 4.3 GB, plus 70 MB of GO files
 ./scripts/download_reads.sh -s C1,C2 -t 8     # quick test with 2 samples first
 ./scripts/download_reads.sh -t 8              # then all 32 (finished samples are skipped)
 

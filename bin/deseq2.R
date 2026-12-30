@@ -52,8 +52,10 @@ ggsave(file.path(out, "pca.png"), p, width = 6, height = 5, dpi = 150)
 
 d <- as.matrix(dist(t(assay(vsd))))
 ann <- data.frame(condition = meta$condition, row.names = rownames(meta))
-pheatmap(d, annotation_col = ann, filename = file.path(out, "sample_distances.pdf"), width = 7, height = 6)
-pheatmap(d, annotation_col = ann, filename = file.path(out, "sample_distances.png"), width = 7, height = 6)
+cond_cols <- scales::hue_pal()(nlevels(meta$condition))   # the same colours as the PCA
+names(cond_cols) <- levels(meta$condition)
+pheatmap(d, annotation_col = ann, annotation_colors = list(condition = cond_cols), filename = file.path(out, "sample_distances.pdf"), width = 7, height = 6)
+pheatmap(d, annotation_col = ann, annotation_colors = list(condition = cond_cols), filename = file.path(out, "sample_distances.png"), width = 7, height = 6)
 
 summ <- list()
 for (lvl in setdiff(levels(meta$condition), ref)) {
