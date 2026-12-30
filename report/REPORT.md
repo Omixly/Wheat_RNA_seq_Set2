@@ -86,7 +86,7 @@ Genes with fewer than 10 reads in most samples were left out before testing: 54,
 
 *Figure 1. Share of reads assigned to a gene in each sample. Every sample is above the 70% line.*
 
-**Sample map.** A principal component analysis (PCA) compresses the 54,000 gene values of each sample into two summary axes and places the samples on them; samples that look alike sit close together (figure 2). The first axis captures 32% of all the differences between samples and pulls most of the salt + heat and triple-stress samples to the right; two salt + heat plants (SH3, SH8) instead separate along the second axis (19%). Single stresses sit close to the controls, and three of the four controls (C1, C2, C8) group tightly.
+**Sample map.** A principal component analysis (PCA) compresses the 54,000 gene values of each sample into two summary axes and places the samples on them; samples that look alike sit close together (figure 2). The first axis captures 30% of all the differences between samples (using the 2,000 most variable genes) and pulls most of the salt + heat and triple-stress samples to the left; two salt + heat plants (SH3, SH8) instead separate along the second axis (15%). Single stresses sit close to the controls, and three of the four controls (C1, C2, C8) group tightly.
 
 ![Figure 2. Sample map (PCA) of the 32 samples coloured by treatment.](figures/pca.png)
 
@@ -96,7 +96,7 @@ Genes with fewer than 10 reads in most samples were left out before testing: 54,
 
 ![Figure 3. Sample-to-sample distances.](figures/sample_distances.png)
 
-*Figure 3. Distance between every pair of samples (darker = more similar). Samples that cluster together are more alike.*
+*Figure 3. Distance between every pair of samples (darker = more similar), ordered by clustering. The combined-stress plants group with their replicates; single-stress plants mix with the controls.*
 
 ---
 
