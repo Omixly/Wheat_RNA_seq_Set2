@@ -8,7 +8,7 @@
 | Prepared by | Omixly |
 | Date | 31 December 2026 |
 | Report version | 1.1 |
-| Data | GEO [GSE183007](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE183007), "Multi-omics atlas of combinatorial abiotic stress responses in wheat", deposited by the National Research Council Canada |
+| Data | GEO [GSE183007](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE183007), "Multi-omics atlas of combinatorial abiotic stress responses in wheat", deposited by the National Research Council Canada; published as Da Ros et al. 2023, The Plant Journal 116:1118–1135 ([10.1111/tpj.16332](https://doi.org/10.1111/tpj.16332)) |
 
 **How to read this report.** Section 1 gives the findings on one page. Sections 2 to 4 say where the data came from, what we did and how we checked the data. Sections 5 to 7 are the results: how many genes changed, which, and what they do. Section 8 lists the limits of the study and section 9 what we recommend next. Every technical term is explained the first time it is used and again in the glossary at the end. File names in `code font` refer to the delivered results folder.
 
@@ -26,7 +26,7 @@ Across 32 samples (8 treatments x 4 plants), between 785 and 5,405 genes changed
 - **Combined stresses are not the sum of the parts.** Salt + heat changed 4,309 genes and all three stresses 5,405, against 785 to 2,028 for single stresses; 1,903 genes respond only to the triple stress. Under salt + heat and under all three stresses, more light-harvesting genes of photosynthesis are switched off than under salt alone (30 and 37 genes, against 18), which can cost yield. Salt + drought shows no such signal, and heat + drought only a weak one (5 genes, at the edge of significance).
 - **37 core genes** change in every one of the seven treatments, always in the same direction and detectable in most plants: an oxidative-stress signature that includes HEAT-STRESS-ASSOCIATED 32, the chloroplast protease EGY3 and the transcription factor ERF112. They are candidate markers for general stress tolerance.
 
-**What this means.** For single stresses, breeding or editing targets are the specific programmes (chaperones, ABA signalling, cell-wall genes). Where salt is present, alone or with heat, the targets include the genes that protect photosynthesis, which these plants switch off. Heat and drought together, the common field combination, did not shut photosynthesis down in this experiment. For general stress tolerance, the 37 core genes are the starting point.
+**What this means.** For single stresses, breeding or editing targets are the specific programmes (chaperones, ABA signalling, cell-wall genes). Where salt is present, alone or with heat, the targets include the genes that protect photosynthesis, which these plants switch off. Heat and drought together, the common field combination, did not switch off the light-harvesting genes in this experiment, although the original study measured photosynthesis falling with every stress added. For general stress tolerance, the 37 core genes are the starting point.
 
 **Quality.** All 32 samples passed every check: 77 to 84% of reads were assigned to a gene and none was excluded. One design limit runs through the report: the four heat treatments were grown in a separate greenhouse, so heat effects include any difference between the two greenhouses (section 8).
 
@@ -34,9 +34,9 @@ Across 32 samples (8 treatments x 4 plants), between 785 and 5,405 genes changed
 
 ## 2. The study and the data
 
-The data come from a published greenhouse experiment on the Canada Western Red Spring wheat variety Stettler, grown in a greenhouse at Agriculture and Agri-Food Canada and deposited in GEO by the National Research Council Canada as GSE183007. We re-analysed the raw sequencing reads from scratch with our own pipeline; the authors' own processed values were not used. The experimental details below are as recorded in GEO.
+The data come from a published greenhouse experiment (Da Ros et al. 2023, The Plant Journal) on the Canada Western Red Spring wheat variety Stettler, grown in a greenhouse at Agriculture and Agri-Food Canada and deposited in GEO by the National Research Council Canada as GSE183007. We re-analysed the raw sequencing reads from scratch with our own pipeline; the authors' own processed values were not used. The experimental details below are as recorded in GEO and in the paper's Methods.
 
-**Treatments.** From spike initiation (five weeks after sowing) until maturity, pots were kept under one of eight treatments. Eight pots were grown per treatment and four were sequenced.
+**Treatments.** From spike initiation (five weeks after sowing) until maturity, pots were kept under one of eight treatments. Eight pots were grown per treatment and four were sequenced. Each pot held two plants; each sample is one pot, which this report calls a plant for short.
 
 | Treatment | Code | Samples | How it was applied |
 |---|---|---|---|
@@ -49,7 +49,7 @@ The data come from a published greenhouse experiment on the Canada Western Red S
 | Salt + heat | SH | SH2, SH3, SH4, SH8 | both; heat greenhouse |
 | Salt + heat + drought | SHD | SHD4, SHD5, SHD6, SHD7 | all three; heat greenhouse |
 
-**Tissue and sequencing.** The flag leaf (the top leaf, which feeds the grain) was sampled during grain filling, so the data show the plant's settled state after weeks of stress, not its first reaction. RNA was sequenced on an Illumina HiSeq 2500 as paired-end reads: 24.3 to 40.5 million read pairs per sample as delivered (1,013 million in all), of which 23.6 to 39.6 million per sample (990 million) remained after cleaning.
+**Tissue and sequencing.** The flag leaf (the top leaf, which feeds the grain) was sampled late in grain filling (GEO says during grain filling; the paper's Methods say at ripening, Feekes stage 11), so the data show the plant's settled state after weeks of stress, not its first reaction. RNA was sequenced on an Illumina HiSeq 2500 as paired-end reads: 24.3 to 40.5 million read pairs per sample as delivered (1,013 million in all), of which 23.6 to 39.6 million per sample (990 million) remained after cleaning.
 
 **Reference.** Reads were assigned to genes of the wheat reference genome IWGSC RefSeq v1.0 with the Ensembl Plants release 63 annotation (120,744 genes, 146,597 transcripts). Gene IDs in the result tables are the standard `TraesCS` IDs for protein-coding genes and `ENSRNA` IDs for non-coding RNAs, and can be looked up directly in Ensembl Plants.
 
@@ -199,14 +199,21 @@ Read across the rows, the pattern is: each single stress triggers a specific pro
 
 ---
 
+**Comparison with the original study.** Da Ros et al. 2023 analysed the same 32 samples with the same test and cut-offs (DESeq2, at least 2-fold, false discovery rate below 5%), counted with a different pipeline. The main results agree:
+
+- **The combined stresses with salt and heat respond most.** Genes changed only under the triple stress: 1,852 theirs, 1,903 ours. Only under salt + heat: 734 theirs, 1,234 ours. Only under heat + drought: 290 theirs, 233 ours. Only under salt + drought: 299 theirs, 154 ours. In both analyses the triple stress and salt + heat have by far the most genes of their own.
+- **Genes shared by every treatment of one kind**, counted as changed in all of them and in no other treatment: all drought treatments 6 theirs, 8 ours; all heat treatments 186 and 215; all salt treatments 170 and 182.
+- **The core set.** They report 31 genes changed in all seven treatments (ours: 44, 37 after the per-plant check), about half of them switched off, including the same ERF transcription factor (TraesCS4B02G299600, ERF112 here) and MYB-related gene (TraesCS6D02G241900, REVEILLE 1 here), which they name as top candidates, and three BTB-TAZ domain genes, as in our core set.
+- **Salicylic acid.** They measured salicylic acid itself rising under stress, highest under the combined stresses, while the salicylic-acid response genes go down in our salt, salt + drought and triple-stress lists. The two are different measurements and need not conflict.
+
 ## 8. Caveats
 
 - **Heat and greenhouse are confounded.** The four heat treatments (H, HD, SH, SHD) were grown in a second greenhouse; the others in the first. No control was grown in the heat greenhouse, so "heat vs control" includes any difference between the two houses (light, humidity, handling). The heat signature itself (heat shock proteins, protein folding) is unmistakably heat, but smaller heat-only changes should be read with this in mind.
-- **Four plants per treatment, with visible spread.** Four replicates is the usual minimum. The gene lists are reliable for the strong, consistent changes; a gene near the 2-fold or p = 0.05 line in one treatment may move in or out of the list with a repeat experiment.
+- **Four replicate pots per treatment, with visible spread.** Four replicates is the usual minimum. The gene lists are reliable for the strong, consistent changes; a gene near the 2-fold or p = 0.05 line in one treatment may move in or out of the list with a repeat experiment.
 - **Genes with no reads in the control.** When a gene has zero reads in all four controls and reads in only one or two stressed plants, the test can still call it significant with an extreme fold change (typically log2 12 to 22). Such results are unreliable; we flag them in the core-gene table and recommend a per-plant count check before any such gene is followed up.
 - **One variety, one tissue, one time point.** Stettler flag leaf during grain filling. Other varieties, roots, or earlier time points can respond differently; this dataset describes the settled state, not the first days of stress.
 - **GO annotations are transferred.** Most wheat GO terms are assigned by similarity to genes in other plants. A term such as "defence response to oomycetes" means the genes resemble known defence genes, not that any disease was present.
-- **Our counts differ from the authors' TPM table on GEO** because we used a different counting method (Salmon with decoys instead of STAR + RSEM) and a different annotation release (Ensembl Plants release 63). The conclusions should agree; individual numbers will not match exactly.
+- **Our counts differ from the authors'** because the counting differs: they trimmed with Trimmomatic and counted with RSEM (aligned with STAR, according to GEO) on IWGSC v1.0 gene models including low-confidence genes, while we used fastp and Salmon with decoys on the Ensembl Plants release 63 annotation. The conclusions agree (see the comparison in section 7); individual numbers do not match exactly.
 
 ---
 
@@ -257,7 +264,7 @@ All files open in Excel or any text editor. Gene IDs are IWGSC `TraesCS` IDs (an
 | Fold change | How much a gene's activity changed: 2x = doubled; log2 fold change 1 = 2x, 2 = 4x, 10 = about 1,000x |
 | Shrunk fold change | A fold change pulled back towards zero when the gene has few reads, so that noise does not look like a large effect |
 | Adjusted p-value | The p-value corrected for testing about 54,000 genes at once; below 0.05 counts as significant |
-| Replicate | One plant of a treatment; four were sequenced per treatment |
+| Replicate | One sample of a treatment: one pot of two plants; four were sequenced per treatment |
 | PCA, sample map | A plot that places samples by their overall similarity |
 | Decoy | Genome sequence added to the index so that reads from outside genes are recognised and set aside |
 | GO term, enrichment | A labelled biological process; enrichment tests whether a gene list holds more of it than a random list would |
