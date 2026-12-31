@@ -118,7 +118,7 @@ def fig_pca(de, out, n_top=2000):
     ax.set_ylabel("PC2: %.0f%% of the variation" % expl[1])
     ax.margins(0.12)
     ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False, fontsize=9.5, handletextpad=0.5, labelspacing=0.9)
-    title(ax, "Sample map: salt + heat and triple-stress samples sit apart; single stresses sit near the controls",
+    title(ax, "Sample map: salt + heat and triple-stress samples sit apart; most single-stress plants sit near the controls",
           "Top %s most variable genes after variance stabilisation. Each point is one plant." % "{:,}".format(n_top))
     fig.tight_layout()
     fig.savefig(os.path.join(out, "pca.png"))
@@ -167,7 +167,7 @@ def fig_distances(de, out):
     handles = [matplotlib.patches.Patch(color=c, label=l) for c, l in ((GRAY_DARK, "control"), (GRAY, "single stress"), (BLUE, "combined stress"))]
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.09, 0.915), frameon=False, ncol=3, fontsize=9.5,
                handlelength=1.2, columnspacing=1.5)
-    fig.text(0.09, 0.975, "Combined-stress plants group with their replicates; single-stress plants mix with the controls",
+    fig.text(0.09, 0.975, "Three controls and most heat + drought and triple-stress plants group with their replicates",
              fontsize=12.5, fontweight="bold", va="top")
     fig.text(0.09, 0.945, "Euclidean distance on variance-stabilised counts, rows and columns ordered by average-linkage clustering. "
              "Dark = similar, pale = different.", fontsize=10, color=TEXT2, va="top")
@@ -238,7 +238,7 @@ def fig_de_counts(de, out):
     ax.set_xlim(0, max(sum(v) for v in rows.values()) * 1.12)
     ax.set_xlabel("genes changed versus control (dark = up, light = down)")
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: "{:,.0f}".format(v)))
-    title(ax, "Combined stresses change far more genes than any single stress",
+    title(ax, "Salt + heat and all three stresses change far more genes than any other treatment",
           "Grey = single stress, blue = two or three stresses together. Adjusted p < 0.05 and at least 2-fold (unshrunk estimate).")
     fig.tight_layout()
     fig.savefig(os.path.join(out, "de_counts.png"))
@@ -286,7 +286,7 @@ def fig_volcano(res, de, out):
         labelled.append((short_id(g), x, y, label))
     ax.set_xlim(-10.5, 10.5)
     ax.set_ylim(0, ymax)
-    ax.set_xlabel("change in expression (log2 fold change, heat vs control; values beyond ±10 clipped)")
+    ax.set_xlabel("change in expression (shrunk log2 fold change, heat vs control; values beyond ±10 clipped)")
     ax.set_ylabel("strength of evidence  (−log10 adjusted p)")
     title(ax, "Heat vs control: %d genes up (red), %d genes down (blue)" % (len(up), len(dn)),
           "Each dot is one gene. Grey = no significant change. Labels: the five genes with the strongest evidence (smallest adjusted p).")
@@ -338,8 +338,7 @@ def fig_go(de, out, n_up=8, n_down=5):
     axes[2].scatter([], [], s=60, color=BLUE, lw=0, label="among down genes")
     axes[2].legend(loc="lower right", bbox_to_anchor=(1.02, -0.17), frameon=False, fontsize=8.8, ncol=5,
                    handletextpad=0.4, columnspacing=1.0, labelspacing=0.9, borderaxespad=0)
-    fig.suptitle("Each single stress switches on its own programme: heat shock proteins, abscisic acid signalling, "
-                 "lignin and proline synthesis", x=0.01, y=0.995, ha="left", va="top", fontsize=12.5, fontweight="bold")
+    fig.suptitle("Each single stress switches on its own programme: protein folding, abscisic acid, lignin and proline", x=0.01, y=0.995, ha="left", va="top", fontsize=12.5, fontweight="bold")
     fig.text(0.01, 0.962, "Top 8 biological processes enriched among up genes (orange) and top 5 among down genes (blue), "
              "ranked by adjusted p.\nDot size = genes in the set; x axis is log-scaled.", fontsize=10, color=TEXT2, va="top",
              linespacing=1.4)
@@ -381,14 +380,14 @@ def fig_core_heatmap(de, out):
     ax.grid(which="minor", color="white", lw=1.2)
     ax.tick_params(which="minor", length=0)
     cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02, shrink=0.35, anchor=(0, 1.0))
-    cb.set_label("log2 fold change vs control\n(red = up, blue = down; clipped at ±6)", fontsize=9, color=TEXT2)
+    cb.set_label("shrunk log2 fold change vs control\n(red = up, blue = down; clipped at ±6)", fontsize=9, color=TEXT2)
     cb.outline.set_visible(False)
     cb.ax.tick_params(labelsize=8.5)
     n_up = sum(1 for r in rows if float(r["mean_log2FC"]) > 0)
     fig.suptitle("%d genes respond to every stress: %d always up, %d always down" % (len(rows), n_up, len(rows) - n_up),
                  x=0.01, ha="left", fontsize=12.5, fontweight="bold", y=0.985)
     fig.text(0.01, 0.962, "Rows ordered by the mean change across the seven treatments. Gene ID shown where no description is available.\n"
-             "%d further genes were excluded because they were detected in only one or two plants per treatment." % n_excl,
+             "%d further genes were left out because in at least one treatment their change rests on one or two plants (fewer than 3 plants with 10 or more reads)." % n_excl,
              fontsize=10, color=TEXT2, va="top", linespacing=1.4)
     fig.tight_layout(rect=(0, 0, 1, 0.935))
     fig.savefig(os.path.join(out, "core_genes_heatmap.png"))

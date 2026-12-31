@@ -6,9 +6,9 @@
 |---|---|
 | Prepared for | *[customer name]* |
 | Prepared by | Omixly |
-| Date | 30 December 2026 |
-| Report version | 1.0 |
-| Data | GEO [GSE183007](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE183007), "Multi-omics atlas of combinatorial abiotic stress responses in wheat", Agriculture and Agri-Food Canada |
+| Date | 31 December 2026 |
+| Report version | 1.1 |
+| Data | GEO [GSE183007](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE183007), "Multi-omics atlas of combinatorial abiotic stress responses in wheat", deposited by the National Research Council Canada |
 
 **How to read this report.** Section 1 gives the findings on one page. Sections 2 to 4 say where the data came from, what we did and how we checked the data. Sections 5 to 7 are the results: how many genes changed, which, and what they do. Section 8 lists the limits of the study and section 9 what we recommend next. Every technical term is explained the first time it is used and again in the glossary at the end. File names in `code font` refer to the delivered results folder.
 
@@ -16,17 +16,17 @@
 
 ## 1. Summary
 
-**Each stress switches on its own protective programme, and only the combined stresses shut down photosynthesis.**
+**Each stress switches on its own protective programme. Salt, alone or with heat, also shuts down the light-harvesting genes of photosynthesis.**
 
 Across 32 samples (8 treatments x 4 plants), between 785 and 5,405 genes changed per treatment compared with the control, out of 54,079 genes tested in the flag leaf.
 
 - **Heat** switches on protein-protection genes (heat shock proteins and protein-folding helpers): 84 of the 237 tested genes annotated as heat-responsive. Fewer genes go down than up.
 - **Drought** switches on the drought hormone (abscisic acid) programme and dehydrin protection proteins, and switches off defence against microbes.
-- **Salt** mostly switches genes off: defence, salicylic acid signalling and oxidative-stress genes. It switches on cell-wall building and proline, a known salt protectant.
-- **Combined stresses are not the sum of the parts.** Salt + heat changed 4,309 genes and all three stresses 5,405, against 785 to 2,028 for single stresses; 1,903 genes respond only to the triple stress. Under salt + heat the light-harvesting genes of photosynthesis are switched off, which is where yield is lost.
+- **Salt** mostly switches genes off: defence, salicylic acid signalling, oxidative-stress genes and the light-harvesting genes of photosynthesis (18 genes). It switches on cell-wall building and proline, a known salt protectant.
+- **Combined stresses are not the sum of the parts.** Salt + heat changed 4,309 genes and all three stresses 5,405, against 785 to 2,028 for single stresses; 1,903 genes respond only to the triple stress. Under salt + heat and under all three stresses, more light-harvesting genes of photosynthesis are switched off than under salt alone (30 and 37 genes, against 18), which can cost yield. Salt + drought shows no such signal, and heat + drought only a weak one (5 genes, at the edge of significance).
 - **37 core genes** change in every one of the seven treatments, always in the same direction and detectable in most plants: an oxidative-stress signature that includes HEAT-STRESS-ASSOCIATED 32, the chloroplast protease EGY3 and the transcription factor ERF112. They are candidate markers for general stress tolerance.
 
-**What this means.** For single stresses, breeding or editing targets are the specific programmes (chaperones, ABA signalling, cell-wall genes). For the field, where heat and drought arrive together, the targets are the genes that protect photosynthesis under combined stress, and the 37 core genes.
+**What this means.** For single stresses, breeding or editing targets are the specific programmes (chaperones, ABA signalling, cell-wall genes). Where salt is present, alone or with heat, the targets include the genes that protect photosynthesis, which these plants switch off. Heat and drought together, the common field combination, did not shut photosynthesis down in this experiment. For general stress tolerance, the 37 core genes are the starting point.
 
 **Quality.** All 32 samples passed every check: 77 to 84% of reads were assigned to a gene and none was excluded. One design limit runs through the report: the four heat treatments were grown in a separate greenhouse, so heat effects include any difference between the two greenhouses (section 8).
 
@@ -34,9 +34,9 @@ Across 32 samples (8 treatments x 4 plants), between 785 and 5,405 genes changed
 
 ## 2. The study and the data
 
-The data come from a published greenhouse experiment on the Canada Western Red Spring wheat variety Stettler, sequenced by Agriculture and Agri-Food Canada and deposited in GEO as GSE183007. We re-analysed the raw sequencing reads from scratch with our own pipeline; the authors' own processed values were not used. The experimental details below are as recorded in GEO.
+The data come from a published greenhouse experiment on the Canada Western Red Spring wheat variety Stettler, grown in a greenhouse at Agriculture and Agri-Food Canada and deposited in GEO by the National Research Council Canada as GSE183007. We re-analysed the raw sequencing reads from scratch with our own pipeline; the authors' own processed values were not used. The experimental details below are as recorded in GEO.
 
-**Treatments.** From spike initiation (five weeks after sowing) until maturity, pots were kept under one of eight treatments. Eight pots were grown per treatment and four were sequenced; the number in a sample name is its pot number.
+**Treatments.** From spike initiation (five weeks after sowing) until maturity, pots were kept under one of eight treatments. Eight pots were grown per treatment and four were sequenced.
 
 | Treatment | Code | Samples | How it was applied |
 |---|---|---|---|
@@ -61,12 +61,12 @@ Every sample went through the same six steps, run as one pipeline, so the analys
 
 1. **Clean the reads** (fastp 0.23.4). Adapter sequence and low-quality read ends were trimmed; 96 to 99% of reads were kept.
 2. **Build a reference index** (Salmon 1.10.3). All wheat transcripts plus the whole genome as decoy sequence. Including the genome stops reads from outside genes being wrongly counted against a gene they resemble.
-3. **Count reads per gene** (Salmon, selective alignment, sequence and GC bias correction). Each read was assigned to the transcript it matches best; counts were summed per gene.
-4. **Compare treatments** (DESeq2 1.42.0, R 4.3.3). For every gene, each treatment was compared with the control. A gene is called changed when its adjusted p-value is below 0.05 and its estimated change is at least 2-fold. The tables also give a *shrunk* fold change, which pulls the estimate back towards zero for genes with few reads so that noise does not look like a large effect; the 2-fold rule was applied to the plain estimate, so about half of the changed genes show less than 2-fold once shrunk. We recommend using the shrunk value when ranking genes by effect size.
-5. **Group changed genes by function.** Each list of changed genes was tested for over-represented Gene Ontology (GO) biological processes against the 45,406 tested genes that carry a GO annotation (84% of tested genes), with a hypergeometric test and Benjamini-Hochberg correction for multiple testing (GO annotation from Ensembl Plants release 63).
+3. **Count reads per gene** (Salmon, selective alignment, sequence and GC bias correction). Each read was assigned to the transcripts it fits, shared between them in proportion to their estimated abundance; counts were summed per gene.
+4. **Compare treatments** (DESeq2 1.42.0, R 4.3.3). For every gene, each treatment was compared with the control. A gene is called changed when its adjusted p-value is below 0.05 and its estimated change is at least 2-fold. The tables also give a *shrunk* fold change, which pulls the estimate back towards zero for genes with few reads so that noise does not look like a large effect; the 2-fold rule was applied to the plain estimate, so about 4 in 10 changed genes (38 to 50% per treatment) show less than 2-fold once shrunk. The shrunk value is the better measure of size, but rank genes by it only after removing those that fail the per-plant check (section 6): shrinkage does not remove genes whose change rests on one or two plants.
+5. **Group changed genes by function.** Each list of changed genes was tested for over-represented Gene Ontology (GO) terms against the 45,406 of the 54,249 filtered genes that carry a GO annotation (84%), with a hypergeometric test and Benjamini-Hochberg correction across all GO terms (GO annotation from Ensembl Plants release 63). The report discusses the biological-process terms.
 6. **Quality report** (MultiQC 1.35). All per-sample checks in one page: `multiqc/multiqc_report.html`.
 
-Genes with fewer than 10 reads in most samples were left out before testing: 54,249 of the 120,744 annotated genes passed this filter, and 54,079 of them received an adjusted p-value (DESeq2 sets aside a further 170 genes with too little signal to test). The run was resumed once after a memory limit stopped the index build; the restart repeats the step from the beginning, so the results are unaffected.
+Genes were kept for testing if they had at least 10 reads in at least 4 of the 32 samples: 54,249 of the 120,744 annotated genes passed this filter, and 54,079 of them received a p-value. DESeq2 gave no p-value to the other 170, in which one sample was an extreme outlier (Cook's distance); some of these are highly expressed. The run was restarted three times: once after a memory limit stopped the index build, and twice during counting of sample D6. Each restart repeats the interrupted step from the beginning, so the results are unaffected.
 
 ---
 
@@ -86,23 +86,23 @@ Genes with fewer than 10 reads in most samples were left out before testing: 54,
 
 *Figure 1. Share of reads assigned to a gene in each sample. Every sample is above the 70% line.*
 
-**Sample map.** A principal component analysis (PCA) compresses the 54,000 gene values of each sample into two summary axes and places the samples on them; samples that look alike sit close together (figure 2). The first axis captures 30% of all the differences between samples (using the 2,000 most variable genes) and pulls most of the salt + heat and triple-stress samples to the left; two salt + heat plants (SH3, SH8) instead separate along the second axis (15%). Single stresses sit close to the controls, and three of the four controls (C1, C2, C8) group tightly.
+**Sample map.** A principal component analysis (PCA) compresses the 54,000 gene values of each sample into two summary axes and places the samples on them; samples that look alike sit close together (figure 2). The first axis captures 30% of all the differences between samples (using the 2,000 most variable genes) and pulls most of the salt + heat and triple-stress samples to the left; two salt + heat plants (SH3, SH8) instead separate along the second axis (15%). Most single-stress plants sit close to the controls, and three of the four controls (C1, C2, C8) group tightly.
 
 ![Figure 2. Sample map (PCA) of the 32 samples coloured by treatment.](figures/pca.png)
 
-*Figure 2. Sample map. Salt + heat and triple-stress samples sit apart; single stresses sit near the controls.*
+*Figure 2. Sample map. Salt + heat and triple-stress samples sit apart; most single-stress plants sit near the controls. The pipeline's own `deseq2_salmon/pca.png` uses the 500 most variable genes, so its percentages differ (32% and 19%) and its first axis is mirrored: the same samples appear on the right there.*
 
 **Replicate spread.** Replicates of the same treatment do not always sit together: H1 and H3 separate from H2 and H4, SH3 and SH8 from SH2 and SH4, and control C4 sits apart from the other controls (figure 3). The experiment records no sampling dates or blocks, so this most likely reflects plant-to-plant variation after weeks of stress in a greenhouse. The statistics take the spread into account: the test penalises genes whose four plants disagree, so inconsistent genes are less likely to pass, although a single very high plant can still carry a gene over the line (section 6 shows where this happened).
 
 ![Figure 3. Sample-to-sample distances.](figures/sample_distances.png)
 
-*Figure 3. Distance between every pair of samples (darker = more similar), ordered by clustering. The combined-stress plants group with their replicates; single-stress plants mix with the controls.*
+*Figure 3. Distance between every pair of samples (darker = more similar), ordered by clustering. Controls C1, C2 and C8 group tightly, as do three of the four heat + drought plants (HD3, HD4, HD8) and three of the four triple-stress plants (SHD5, SHD6, SHD7). Salt + drought groups with one salt plant (S3), and the salt + heat plants split (SH3 with SH8, SH2 and SH4 apart).*
 
 ---
 
 ## 5. Genes that changed under each stress
 
-**The more stresses a plant faces, the more genes respond. Heat alone mostly switches genes on; salt alone mostly switches genes off.**
+**Salt + heat and the triple stress change by far the most genes (4,309 and 5,405); the other two pairs (1,889 and 1,926) change about as many as salt alone (2,028). Heat alone mostly switches genes on; salt alone mostly switches genes off.**
 
 | Treatment vs control | Genes changed | Up | Down |
 |---|---|---|---|
@@ -124,7 +124,7 @@ Genes with fewer than 10 reads in most samples were left out before testing: 54,
 
 *Figure 5. For each treatment, how many of its changed genes are specific to it and how many are shared with at least one other treatment.*
 
-**The signature genes.** The strongest changes in each treatment match the known biology of that stress, which is the best check that the analysis is sound. Fold changes are the shrunk estimates; descriptions are from Ensembl and NCBI.
+**The signature genes.** The genes with the strongest statistical evidence (smallest adjusted p) in each treatment match the known biology of that stress, which is the best check that the analysis is sound. Fold changes are the shrunk estimates; descriptions are from NCBI.
 
 | Stress | Gene | Change | What it is |
 |---|---|---|---|
@@ -152,28 +152,28 @@ The full lists, one file per treatment, are in `deseq2_salmon/de_<treatment>_vs_
 
 **37 genes changed in all seven treatments, every one in the same direction and detectable in most plants: 15 up and 22 down.**
 
-58 genes passed the statistical test in all three single stresses, and 44 of them in all seven treatments. We checked each of the 44 against the per-plant read counts: 7 are detected in only one or two plants per treatment (and in no control plant), so their statistical result rests on a few plants and they are not usable as markers. They are kept in the delivered table, flagged, and left out of the figure. The remaining 37 are the plant's general stress response, independent of which stress is applied, and the natural starting point for markers of overall stress tolerance.
+58 genes passed the statistical test in all three single stresses, and 44 of them in all seven treatments. We checked each of the 44 against the per-plant read counts: 7 fail the per-plant check in at least one treatment where they changed (fewer than 3 plants with 10 or more reads) and have fewer than 10 reads in every control plant, so their result there rests on one or two plants and they are not usable as markers. They are kept in the delivered table, flagged, and left out of the figure. The remaining 37 are the plant's general stress response, independent of which stress is applied, and the natural starting point for markers of overall stress tolerance.
 
-| Gene | Change across the 7 treatments | What it is |
+| Gene | Change across the 7 treatments (shrunk) | What it is |
 |---|---|---|
-| TraesCS7B02G351000 | 3 to 39x up | HEAT-STRESS-ASSOCIATED 32 |
-| TraesCS4D02G059000, 4B02G059500 | 2 to 27x up | zinc metalloprotease EGY3, chloroplast (protects photosynthesis under stress) |
-| TraesCS3D02G024700 | 2 to 14x up | cytochrome P450 709B1 |
-| TraesCS3B02G219500 | 2 to 8x up | CO2-response secreted protease |
-| TraesCS2D02G564900 | 2 to 3x up | fructan 6-exohydrolase (sugar-reserve mobilisation) |
-| TraesCS2D02G583100 | 2 to 22x down | cationic peroxidase SPC4 |
-| TraesCS3A02G413700, 3D02G408100, 3D02G408000 | 2 to 25x down | BTB/POZ and TAZ domain protein 2 (a stress-signalling regulator) |
-| TraesCS4B02G299600 | 2 to 11x down | ethylene-responsive transcription factor ERF112 |
-| TraesCS6A02G271300 | 3 to 8x down | abscisic acid 8'-hydroxylase 1 (breaks down the stress hormone; switching it off keeps ABA high) |
-| TraesCS3B02G152300 | 2 to 10x down | glutathione S-transferase 1 |
-| TraesCS6D02G241900 | 2 to 8x down | REVEILLE 1 (a clock-controlled transcription factor) |
-| TraesCS6D02G083200 | 2 to 10x down | L-aspartate oxidase, chloroplast |
+| TraesCS7B02G351000 | 2.9 to 39x up | HEAT-STRESS-ASSOCIATED 32 |
+| TraesCS4D02G059000, 4B02G059500 | 1.6 to 27x up | zinc metalloprotease EGY3, chloroplast (protects photosynthesis under stress) |
+| TraesCS3D02G024700 | 1.7 to 14x up | cytochrome P450 709B1 |
+| TraesCS3B02G219500 | 1.8 to 8x up | CO2-response secreted protease |
+| TraesCS2D02G564900 | 1.6 to 3x up | fructan 6-exohydrolase (sugar-reserve mobilisation) |
+| TraesCS2D02G583100 | 2.2 to 22x down | cationic peroxidase SPC4 |
+| TraesCS3A02G413700, 3D02G408100, 3D02G408000 | 2.0 to 25x down | BTB/POZ and TAZ domain protein 2 (a stress-signalling regulator) |
+| TraesCS4B02G299600 | 1.9 to 10x down | ethylene-responsive transcription factor ERF112 |
+| TraesCS6A02G271300 | 2.6 to 8x down | abscisic acid 8'-hydroxylase 1 (breaks down the stress hormone; switching it off keeps ABA high) |
+| TraesCS3B02G152300 | 1.6 to 10x down | glutathione S-transferase 1 |
+| TraesCS6D02G241900 | 2.1 to 8x down | REVEILLE 1 (a clock-controlled transcription factor) |
+| TraesCS6D02G083200 | 1.5 to 10x down | L-aspartate oxidase, chloroplast |
 
-The change varies by treatment (smallest under heat alone, largest under salt + heat), which figure 7 shows gene by gene. As a group, the 37 are enriched for responses to hydrogen peroxide, oxidative stress, glutathione metabolism and salicylic acid, each term supported by 3 to 5 genes: an oxidative-stress signature, which fits a leaf under long-term stress of any kind. The full table, with the fold change in each treatment and the per-plant detection flag, is `deseq2_salmon/core_stress_genes.csv`.
+The change varies by treatment, usually smallest under a single stress and largest under salt + heat with or without drought (31 of 37 genes), which figure 7 shows gene by gene. As a group, the core genes are enriched for responses to salicylic acid, hydrogen peroxide and reactive oxygen species (all three from the same 3 genes, the A and D copies of BTB/TAZ protein 2) and to oxidative stress (4 genes, adding peroxidase SPC4): an oxidative-stress signature, which fits a leaf under long-term stress of any kind. (This enrichment was run on all 44 core genes; a glutathione term found there rests on 3 genes, one of them flagged, and is not counted.) The full table, with the fold change in each treatment and the per-plant detection flag, is `deseq2_salmon/core_stress_genes.csv`.
 
 ![Figure 7. The 37 core genes across the seven treatments.](figures/core_genes_heatmap.png)
 
-*Figure 7. Fold change (log2) of each core gene in each treatment. Red = up, blue = down, colour clipped at ±6; every gene keeps its direction across all seven.*
+*Figure 7. Shrunk fold change (log2) of each core gene in each treatment. Red = up, blue = down, colour clipped at ±6; every gene keeps its direction across all seven.*
 
 ---
 
@@ -184,8 +184,8 @@ Gene Ontology (GO) enrichment asks which biological processes appear in a list o
 | Treatment | Switched on | Switched off |
 |---|---|---|
 | Heat | response to heat (36x, 84 genes), protein folding and refolding (17 to 27x, 94 and 30 genes), response to hydrogen peroxide (32x, 25 genes) | light and far-red light signalling (49 to 58x, 5 genes each), cytokinin signalling (13x, 5 genes) |
-| Drought | abscisic acid signalling (10x, 21 genes), protein dephosphorylation (8x, 29 genes), hormone responses (3x, 57 genes) | defence against bacteria and other organisms (3x, 63 genes), receptor kinase signalling (8x, 13 genes) |
-| Salt | lignin and phenylpropanoid breakdown (23x, 9 genes), cold acclimation (26x, 8 genes), proline synthesis (25x, 4 genes), cell-wall biogenesis (4x, 12 genes), response to water deprivation (5x, 10 genes) | defence against other organisms (3x, 113 genes), salicylic acid response (11x, 17 genes), oxidative stress (4x, 35 genes) |
+| Drought | abscisic acid signalling (10x, 21 genes), protein dephosphorylation (8x, 29 genes), hormone responses (3x, 57 genes) | response to other organisms (3x, 63 genes), including defence against bacteria (3x, 31 genes); receptor kinase signalling (8x, 13 genes) |
+| Salt | lignin and phenylpropanoid breakdown (23x, 9 genes), cold acclimation (26x, 8 genes), proline synthesis (25x, 4 genes), cell-wall biogenesis (4x, 12 genes), response to water deprivation (5x, 10 genes) | **photosynthesis, light harvesting (7 to 9x, 18 genes)**, response to other organisms (3x, 113 genes), including defence against oomycetes (7x, 28 genes) and bacteria (2.4x, 44 genes); salicylic acid response (11x, 17 genes), oxidative stress (4x, 35 genes) |
 | Heat + drought | response to heat (22x, 93 genes), protein folding (10x, 98 genes), salt and osmotic stress responses (9 to 12x, 27 genes) | purine and amino acid transport |
 | Salt + drought | lignin and phenylpropanoid metabolism (11 to 23x, 10 to 12 genes), protein dephosphorylation (5x, 20 genes), cold acclimation (18x, 6 genes) | salicylic acid response (12x, 16 genes), nitrate assimilation (28x, 8 genes), oxidative stress (5x, 32 genes) |
 | Salt + heat | response to heat (8x, 93 genes), protein folding (4x, 104 genes), small-molecule catabolism (3x, 59 genes), response to salt (5x, 30 genes) | **photosynthesis, light harvesting (9 to 11x, 30 genes)**, amino acid transport (5x, 32 genes), sulfate assimilation (12x, 13 genes) |
@@ -195,7 +195,7 @@ Gene Ontology (GO) enrichment asks which biological processes appear in a list o
 
 *Figure 8. The strongest enriched processes among genes switched on (orange) and off (blue) under heat, drought and salt. Dot size = number of genes.*
 
-Read across the rows, the pattern is: each single stress triggers a specific protective programme (chaperones for heat, abscisic acid for drought, cell wall and proline for salt), and all of them pay for it by switching off defence against disease. Only the combined stresses that include salt and heat switch off photosynthesis itself, the process that produces yield. Full tables, one per list, are in `deseq2_salmon/go_enrichment/`.
+Read across the rows, the pattern is: each single stress triggers a specific protective programme (chaperones for heat, abscisic acid for drought, cell wall and proline for salt). Drought and salt also switch off defence against disease; heat does not (no defence process is enriched among the genes it switches off). Salt alone, salt + heat and all three stresses switch off the light-harvesting genes of photosynthesis, the process that produces the plant's sugars (18, 30 and 37 genes); salt + drought does not, and heat + drought only weakly (5 genes, adjusted p 0.05). Full tables, one per list, are in `deseq2_salmon/go_enrichment/`.
 
 ---
 
@@ -203,10 +203,10 @@ Read across the rows, the pattern is: each single stress triggers a specific pro
 
 - **Heat and greenhouse are confounded.** The four heat treatments (H, HD, SH, SHD) were grown in a second greenhouse; the others in the first. No control was grown in the heat greenhouse, so "heat vs control" includes any difference between the two houses (light, humidity, handling). The heat signature itself (heat shock proteins, protein folding) is unmistakably heat, but smaller heat-only changes should be read with this in mind.
 - **Four plants per treatment, with visible spread.** Four replicates is the usual minimum. The gene lists are reliable for the strong, consistent changes; a gene near the 2-fold or p = 0.05 line in one treatment may move in or out of the list with a repeat experiment.
-- **Genes with no reads in the control.** When a gene has zero reads in all four controls and reads in only one or two stressed plants, the test can still call it significant with an extreme fold change (log2 of 15 to 20). Such results are unreliable; we flag them in the core-gene table and recommend a per-plant count check before any such gene is followed up.
+- **Genes with no reads in the control.** When a gene has zero reads in all four controls and reads in only one or two stressed plants, the test can still call it significant with an extreme fold change (typically log2 12 to 22). Such results are unreliable; we flag them in the core-gene table and recommend a per-plant count check before any such gene is followed up.
 - **One variety, one tissue, one time point.** Stettler flag leaf during grain filling. Other varieties, roots, or earlier time points can respond differently; this dataset describes the settled state, not the first days of stress.
 - **GO annotations are transferred.** Most wheat GO terms are assigned by similarity to genes in other plants. A term such as "defence response to oomycetes" means the genes resemble known defence genes, not that any disease was present.
-- **Our counts differ from the authors' TPM table on GEO** because we used a different counting method (Salmon with decoys instead of STAR + RSEM) and a newer annotation release. The conclusions should agree; individual numbers will not match exactly.
+- **Our counts differ from the authors' TPM table on GEO** because we used a different counting method (Salmon with decoys instead of STAR + RSEM) and a different annotation release (Ensembl Plants release 63). The conclusions should agree; individual numbers will not match exactly.
 
 ---
 
@@ -229,8 +229,8 @@ All files open in Excel or any text editor. Gene IDs are IWGSC `TraesCS` IDs (an
 | `deseq2_salmon/de_summary.csv` | genes up and down per treatment |
 | `deseq2_salmon/de_<treatment>_vs_control_significant.csv` | the changed genes for that treatment: fold change (plain and shrunk), p-value, adjusted p-value |
 | `deseq2_salmon/de_<treatment>_vs_control.csv` | the same for every tested gene |
-| `deseq2_salmon/top_genes_annotated.csv` | the strongest genes per treatment with their descriptions |
-| `deseq2_salmon/core_stress_genes.csv` | the 44 genes changed in every treatment, with the fold change in each treatment, descriptions and the per-plant detection flag (37 pass) |
+| `deseq2_salmon/top_genes_annotated.csv` | the genes with the smallest adjusted p per treatment, with their descriptions; some rest on one or two plants (for example TraesCS3B02G336300 under drought), so check their per-plant counts in `counts_raw.csv` before use |
+| `deseq2_salmon/core_stress_genes.csv` | the 44 genes changed in every treatment, with the shrunk log2 fold change in each treatment (`log2FC_*` columns), descriptions and the per-plant detection flag (37 pass) |
 | `deseq2_salmon/treatment_specific_genes.csv` | the genes that changed in exactly one treatment, by treatment |
 | `deseq2_salmon/go_enrichment/go_summary.csv` | enriched processes per gene list, one line per list |
 | `deseq2_salmon/go_enrichment/go_<treatment>_vs_control_up.csv` (and `_down.csv`) | the full enrichment table for that list |
